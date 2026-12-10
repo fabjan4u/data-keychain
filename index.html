@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>De Gecodeerde Data-Keychain — Workshop Privacy &amp; 3D-Design</title>
+<style>
+  :root {
+    --bg: #070b16;
+    --bg-card: #0f172a;
+    --bg-card-2: #131f38;
+    --border: rgba(148, 163, 184, 0.18);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #00e5ff;
+    --lime: #a3ff12;
+    --coral: #ff6b35;
+    --pink: #ff3e8a;
+    --violet: #8b5cf6;
+    --red: #ff4757;
+    --green: #2ed573;
+    --amber: #ffb800;
+    --font-display: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-body: 'Noto Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Noto Sans Mono', 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #04070f;
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Subtle animated cyber grid background */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(0, 229, 255, 0.10), transparent 38%),
+      radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.12), transparent 40%),
+      linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Top HUD bar */
+  .hud-top {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    background: rgba(7, 11, 22, 0.78);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    z-index: 50;
+    gap: 16px;
+  }
+
+  .hud-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+  .hud-brand .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--lime);
+    box-shadow: 0 0 12px var(--lime);
+  }
+
+  .phase-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .phase-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .phase-pill:hover { border-color: var(--cyan); color: var(--text); }
+  .phase-pill.active {
+    background: rgba(0, 229, 255, 0.14);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.18);
+  }
+
+  .hud-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .timer-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(163, 255, 18, 0.10);
+    border: 1px solid rgba(163, 255, 18, 0.35);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--lime);
+    cursor: pointer;
+  }
+  .timer-chip.running { animation: pulseGlow 2s infinite; }
+  .timer-chip.warning {
+    background: rgba(255, 71, 87, 0.15);
+    border-color: var(--red);
+    color: #ff808b;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 rgba(163, 255, 18, 0.15); }
+    50% { box-shadow: 0 0 16px rgba(163, 255, 18, 0.35); }
+  }
+
+  .btn-hud {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .18s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-hud:hover { background: rgba(0, 229, 255, 0.14); border-color: var(--cyan); color: var(--cyan); }
+
+  /* Viewport stage for 16:9 slide scaling */
+  .stage-wrap {
+    position: fixed;
+    top: 54px;
+    bottom: 48px;
+    left: 0; right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    padding: 16px;
+  }
+
+  .stage {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    transform-origin: center center;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 40px 52px 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(7, 11, 22, 0.97));
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 24px;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px) scale(0.985);
+    transition: opacity 0.32s ease, transform 0.32s ease;
+    overflow: hidden;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+
+  /* Decorative corner glow */
+  .slide::before {
+    content: '';
+    position: absolute;
+    top: -120px; right: -120px;
+    width: 340px; height: 340px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 229, 255, 0.14), transparent 68%);
+    pointer-events: none;
+  }
+
+  /* Slide header */
+  .slide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    color: var(--cyan);
+  }
+  .kicker.lime { background: rgba(163,255,18,0.12); border-color: rgba(163,255,18,0.35); color: var(--lime); }
+  .kicker.coral { background: rgba(255,107,53,0.14); border-color: rgba(255,107,53,0.4); color: #ff8c61; }
+  .kicker.violet { background: rgba(139,92,246,0.15); border-color: rgba(139,92,246,0.4); color: #c4b5fd; }
+
+  .time-tag {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 8px;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 56px;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 38px;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .gradient-text {
+    background: linear-gradient(95deg, #ffffff 10%, var(--cyan) 55%, var(--lime) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .gradient-coral {
+    background: linear-gradient(95deg, #fff 10%, var(--amber) 50%, var(--coral) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .lead {
+    font-size: 20px;
+    line-height: 1.5;
+    color: #cbd5e1;
+  }
+
+  /* Layout helpers */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; flex: 1; align-items: stretch; margin-top: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; flex: 1; align-items: stretch; margin-top: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  .card {
+    background: rgba(19, 31, 56, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+    transition: transform .2s, border-color .2s;
+  }
+  .card.bad {
+    background: linear-gradient(160deg, rgba(255, 71, 87, 0.10), rgba(15, 23, 42, 0.85));
+    border-color: rgba(255, 71, 87, 0.35);
+  }
+  .card.good {
+    background: linear-gradient(160deg, rgba(0, 229, 255, 0.10), rgba(15, 23, 42, 0.85));
+    border-color: rgba(0, 229, 255, 0.38);
+  }
+  .card.lime-card {
+    background: linear-gradient(160deg, rgba(163, 255, 18, 0.10), rgba(15, 23, 42, 0.85));
+    border-color: rgba(163, 255, 18, 0.35);
+  }
+  .card.coral-card {
+    background: linear-gradient(160deg, rgba(255, 107, 53, 0.12), rgba(15, 23, 42, 0.85));
+    border-color: rgba(255, 107, 53, 0.38);
+  }
+
+  .badge-corner {
+    display: inline-flex;
+    align-self: flex-start;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 5px 12px;
+    border-radius: 8px;
+  }
+  .badge-red { background: rgba(255,71,87,0.2); color: #ff8b95; border: 1px solid rgba(255,71,87,0.4); }
+  .badge-cyan { background: rgba(0,229,255,0.18); color: var(--cyan); border: 1px solid rgba(0,229,255,0.4); }
+  .badge-green { background: rgba(46,213,115,0.18); color: #7bed9f; border: 1px solid rgba(46,213,115,0.4); }
+  .badge-coral { background: rgba(255,107,53,0.2); color: #ffa07a; border: 1px solid rgba(255,107,53,0.4); }
+
+  .big-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    font-size: 18px;
+    line-height: 1.4;
+    color: #e2e8f0;
+  }
+  .big-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .callout-bar {
+    margin-top: 14px;
+    padding: 15px 22px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    font-size: 17px;
+  }
+
+  /* Interactive Cookie Banner */
+  .cookie-box {
+    background: #0b1222;
+    border: 2px solid rgba(0, 229, 255, 0.35);
+    border-radius: 22px;
+    padding: 28px 32px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .cookie-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .btn-tiny-settings {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .btn-accept-trap {
+    background: linear-gradient(90deg, var(--lime), #2ed573);
+    color: #071019;
+    border: none;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 18px;
+    padding: 15px 32px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 0 28px rgba(163, 255, 18, 0.35);
+    transition: transform .15s;
+  }
+  .btn-accept-trap:hover { transform: scale(1.04); }
+
+  /* Interactive buttons inside slides */
+  .action-btn {
+    background: rgba(0, 229, 255, 0.14);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .action-btn:hover, .action-btn.selected {
+    background: var(--cyan);
+    color: #070b16;
+  }
+
+  /* Interactive Keychain Previewer */
+  .config-grid {
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 24px;
+    flex: 1;
+    align-items: stretch;
+    margin-top: 8px;
+  }
+  .preview-stage {
+    background: radial-gradient(circle at 50% 45%, rgba(0, 229, 255, 0.12), rgba(7, 11, 22, 0.95));
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    border-radius: 22px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choice-chip {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .choice-chip:hover { border-color: var(--cyan); }
+  .choice-chip.active {
+    background: rgba(0, 229, 255, 0.2);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  .code-input {
+    background: rgba(7, 11, 22, 0.85);
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    color: var(--lime);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 10px;
+    width: 140px;
+    outline: none;
+  }
+
+  /* Live Classroom Timer Slide 11 */
+  .mega-timer {
+    font-family: var(--font-mono);
+    font-size: 92px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--lime);
+    text-shadow: 0 0 36px rgba(163, 255, 18, 0.35);
+    line-height: 1;
+  }
+
+  /* Bottom navigation bar */
+  .hud-bottom {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    background: rgba(7, 11, 22, 0.85);
+    border-top: 1px solid var(--border);
+    z-index: 50;
+  }
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    margin: 0 20px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--lime));
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+  .slide-counter {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 72px;
+  }
+
+  /* Presenter Notes Drawer */
+  .notes-drawer {
+    position: fixed;
+    bottom: 56px;
+    right: 20px;
+    width: 440px;
+    max-width: calc(100vw - 40px);
+    background: rgba(11, 18, 34, 0.96);
+    border: 1px solid var(--cyan);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    z-index: 80;
+    display: none;
+  }
+  .notes-drawer.open { display: block; }
+  .notes-drawer h4 {
+    font-family: var(--font-display);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    margin-bottom: 8px;
+  }
+  .notes-drawer p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #e2e8f0;
+  }
+
+  /* Slide Overview Grid Modal */
+  .grid-modal {
+    position: fixed;
+    inset: 54px 0 48px 0;
+    background: rgba(4, 7, 15, 0.94);
+    backdrop-filter: blur(10px);
+    z-index: 75;
+    padding: 28px 40px;
+    overflow-y: auto;
+    display: none;
+  }
+  .grid-modal.open { display: block; }
+  .thumb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  .thumb-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .thumb-card:hover, .thumb-card.current {
+    border-color: var(--cyan);
+    transform: translateY(-2px);
+    background: var(--bg-card-2);
+  }
+  .thumb-num { font-family: var(--font-mono); font-size: 12px; color: var(--cyan); font-weight: 700; }
+  .thumb-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; margin-top: 6px; color: var(--text); }
+  .thumb-phase { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* Subtle floating badge animation */
+  @keyframes floatSlow {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  .float-slow { animation: floatSlow 4s ease-in-out infinite; }
+
+  .kbd {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: var(--cyan);
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<!-- Top HUD -->
+<header class="hud-top">
+  <div class="hud-brand">
+    <span class="dot"></span>
+    <span>DATA-KEYCHAIN // WORKSHOP</span>
+  </div>
+
+  <div class="phase-pills">
+    <button class="phase-pill" data-goto="1">1. QR &amp; Privacy (10m)</button>
+    <button class="phase-pill" data-goto="7">2. Profiel Coderen (8m)</button>
+    <button class="phase-pill" data-goto="10">3. Tinkercad &amp; ONC (20m)</button>
+  </div>
+
+  <div class="hud-controls">
+    <div id="hudTimer" class="timer-chip" title="Klik om fase-timer te starten/pauzeren">
+      <span>⏱</span>
+      <span id="hudTimerText">10:00</span>
+    </div>
+    <button class="btn-hud" id="btnOverview" title="Alle slides (G)">▦ Overzicht</button>
+    <button class="btn-hud" id="btnNotes" title="Docentnotities (N)">📝 Notities</button>
+    <a class="btn-hud" href="werkblad.html" target="_blank" title="Open printbaar A4-werkblad">📄 Werkblad</a>
+    <button class="btn-hud" id="btnFullscreen" title="Volledig scherm (F)">⛶</button>
+  </div>
+</header>
+
+<!-- Main 16:9 Stage -->
+<main class="stage-wrap">
+  <div class="stage" id="stage">
+
+    <!-- SLIDE 1: HERO TITLE -->
+    <section class="slide active" data-phase="0" data-notes="Welkom bij de workshop! Laat dit scherm aanstaan als leerlingen binnenkomen. Vertel kort: vandaag maken jullie géén standaard 3D-sleutelhanger met je naam, maar een geheime gecodeerde Data-Avatar die we op het ONC gaan 3D-printen.">
+      <div class="slide-header">
+        <span class="kicker">🔐 Workshop Privacy &amp; 3D-Design</span>
+        <span class="time-tag">Totale duur: 38 minuten · Tinkercad → 3D-Printer (ONC)</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1.18fr 0.82fr; gap:36px; align-items:center; flex:1;">
+        <div style="display:flex; flex-direction:column; gap:18px;">
+          <h1 class="gradient-text">DE GECODEERDE<br>DATA-KEYCHAIN</h1>
+          <p class="lead" style="font-size:23px;">
+            Ontwerp een fysieke <strong style="color:var(--cyan);">Data-Avatar</strong> die alleen jij kunt ontsleutelen — en die we écht gaan 3D-printen op het ONC.
+          </p>
+          <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:6px;">
+            <span class="badge-corner badge-cyan">00–10 min · Privacy &amp; Cookies</span>
+            <span class="badge-corner badge-green">10–18 min · Coderen op papier</span>
+            <span class="badge-corner badge-coral">18–38 min · Tinkercad (.STL)</span>
+          </div>
+        </div>
+
+        <!-- Visual Comparison SVG -->
+        <div class="float-slow" style="display:flex; flex-direction:column; gap:18px;">
+          <div class="card bad" style="padding:18px 22px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:13px; font-weight:800; color:#ff8b95; letter-spacing:0.06em;">❌ ANTI-PRIVACY</span>
+              <span style="font-size:12px; color:var(--muted);">Standaard sleutelhanger</span>
+            </div>
+            <svg viewBox="0 0 380 86" width="100%" height="86">
+              <rect x="8" y="10" width="364" height="66" rx="14" fill="#2a121b" stroke="#ff4757" stroke-width="2.5"/>
+              <circle cx="36" cy="43" r="11" fill="#070b16" stroke="#ff4757" stroke-width="2.5"/>
+              <text x="64" y="40" fill="#ffd1d6" font-family="Montserrat, sans-serif" font-weight="800" font-size="19">NOAH DE VRIES</text>
+              <text x="64" y="61" fill="#ff8b95" font-family="Noto Sans Mono, monospace" font-size="13">14-05-2011 · 06-12345678</text>
+              <line x1="20" y1="74" x2="360" y2="14" stroke="#ff4757" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+            </svg>
+          </div>
+
+          <div class="card good" style="padding:18px 22px; box-shadow:0 0 40px rgba(0,229,255,0.16);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:13px; font-weight:800; color:var(--cyan); letter-spacing:0.06em;">✅ JOUW DATA-AVATAR</span>
+              <span style="font-size:12px; color:var(--lime); font-family:var(--font-mono);">50 × 25 × 4 mm</span>
+            </div>
+            <svg viewBox="0 0 380 100" width="100%" height="100">
+              <!-- Keychain 3D illusion base -->
+              <rect x="12" y="22" width="356" height="66" rx="14" fill="#0d233a" stroke="#00e5ff" stroke-width="2.5"/>
+              <rect x="12" y="16" width="356" height="66" rx="14" fill="#133152" stroke="#00e5ff" stroke-width="2.5"/>
+              <!-- 5mm Hole -->
+              <circle cx="40" cy="49" r="11" fill="#070b16" stroke="#00e5ff" stroke-width="2.5"/>
+              <!-- Datapunt 2: Hexagon (Gamer) -->
+              <polygon points="108,27 127,38 127,60 108,71 89,60 89,38" fill="#00e5ff" opacity="0.92"/>
+              <polygon points="108,33 121,41 121,57 108,65 95,57 95,41" fill="#7cf3ff"/>
+              <!-- Datapunt 1: 4 bars (4 uur) -->
+              <rect x="158" y="34" width="13" height="30" rx="3" fill="#a3ff12"/>
+              <rect x="177" y="34" width="13" height="30" rx="3" fill="#a3ff12"/>
+              <rect x="196" y="34" width="13" height="30" rx="3" fill="#a3ff12"/>
+              <rect x="215" y="34" width="13" height="30" rx="3" fill="#a3ff12"/>
+              <!-- Datapunt 3: Secret Symbol -->
+              <polygon points="295,25 276,52 293,52 285,73 314,44 297,44" fill="#ff6b35"/>
+              <text x="322" y="55" fill="#f1f5f9" font-family="Noto Sans Mono, monospace" font-weight="800" font-size="16">N7</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout-bar">
+        <span>🎯 <strong>Doel vandaag:</strong> 3 persoonlijke datapunten verpakken in vormen &amp; hoogtes die alleen jij begrijpt.</span>
+        <span style="color:var(--cyan); font-family:var(--font-mono); font-size:14px;">Druk op → om te starten</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 (NIEUW): QR-CODE LES OPENER -->
+    <section class="slide" data-phase="1" data-notes="Laat leerlingen zodra ze zitten direct deze QR-code scannen om 'de les te starten'. Zeg nog NIETS over privacy of gevaar! Pas op de volgende slide onthul je hoeveel data ze net zomaar weggaven. De teller loopt automatisch live op zodra leerlingen scannen via GitHub Pages.">
+      <div class="slide-header">
+        <span class="kicker">📱 Les-opener · Check-in</span>
+        <span class="time-tag">00:00 – 02:00 | Pak je telefoon erbij!</span>
+      </div>
+      <h2>Scan de QR-code om de les te starten! 🚀</h2>
+
+      <div style="display:grid; grid-template-columns:0.86fr 1.14fr; gap:30px; align-items:center; flex:1;">
+        <div class="card good" style="align-items:center; justify-content:center; padding:22px; background:rgba(15,23,42,0.95);">
+          <div style="background:#ffffff; padding:16px; border-radius:18px; box-shadow:0 0 36px rgba(0,229,255,0.25);">
+            <svg id="qrSvg" viewBox="0 0 290 290" width="275" height="275" shape-rendering="crispEdges"></svg>
+          </div>
+          <div style="margin-top:12px; font-family:var(--font-mono); font-size:12.5px; color:var(--cyan); text-align:center; word-break:break-all;" id="qrUrlLabel"></div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="card" style="padding:22px 24px;">
+            <span class="badge-corner badge-cyan">Opdracht 0 · Nu doen</span>
+            <h3 style="font-size:26px;">1. Open je camera &amp; scan</h3>
+            <p class="lead" style="font-size:18px;">
+              Richt je camera op de QR-code en tik op <strong>“Start de les”</strong> zodat we weten wie er binnen is.
+            </p>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px; padding:12px 16px; border-radius:12px; background:#070b16; border:1px solid rgba(163,255,18,0.35);">
+              <span style="font-size:15px; color:#cbd5e1;">Live binnen in de les:</span>
+              <span id="qrScanBadge" style="font-family:var(--font-mono); font-size:24px; font-weight:900; color:var(--lime);">0 leerlingen</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+              <button class="action-btn" data-add-scan="1">+1 Scan</button>
+              <button class="action-btn" data-add-scan="5">+5 Scans</button>
+              <button class="action-btn" data-add-scan="25">Hele klas (25)</button>
+              <button class="action-btn" id="btnScanReset" style="border-color:var(--border); color:var(--muted); background:transparent;">Reset</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:14px 18px; gap:8px;">
+            <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase;">🔗 QR-link (past QR direct aan):</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input id="qrUrlInput" type="text" style="flex:1; background:#070b16; border:1px solid rgba(0,229,255,0.35); color:var(--text); font-family:var(--font-mono); font-size:13px; padding:8px 10px; border-radius:8px; outline:none;">
+              <button class="action-btn" id="btnQrUpdate" style="padding:8px 12px; font-size:13px;">Update QR</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout-bar">
+        <span>👀 <strong>Docent-tip:</strong> Laat iedereen rustig scannen — op de volgende slide klapt de val dicht!</span>
+        <span style="color:var(--lime); font-family:var(--font-mono); font-size:14px;">Volgende slide: De Onthulling →</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 (NIEUW): QR-VALSTRIK & LIVE DATA-TELLER -->
+    <section class="slide" data-phase="1" data-notes="De grote onthulling! Vraag: 'Wie heeft net gekeken naar wie die QR-code heeft gemaakt?' Bijna niemand! Laat zien hoe makkelijk mensen scannen en laat de teller live oplopen (14 datapunten per scan = bij 25 leerlingen al 350 datapunten!).">
+      <div class="slide-header">
+        <span class="kicker" style="background:rgba(255,71,87,0.16); border-color:rgba(255,71,87,0.45); color:#ff8b95;">🚨 De QR-Valstrik · Live Teller</span>
+        <span class="time-tag">Zó makkelijk scan je — zóveel data geef je weg</span>
+      </div>
+      <h2>Boem! Kijk hoeveel data jullie net <span style="color:#ff8b95;">gratis</span> weggaven</h2>
+
+      <div style="display:grid; grid-template-columns:1.05fr 0.95fr; gap:24px; flex:1; align-items:stretch; margin-top:6px;">
+        <!-- Left: Big Live Counter Dashboard -->
+        <div class="card bad" style="justify-content:space-between; padding:22px 26px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            <div style="background:#070b16; border:1px solid var(--border); border-radius:14px; padding:14px 16px;">
+              <div style="font-size:12px; color:var(--muted); text-transform:uppercase; font-weight:700;">Leerlingen gescand</div>
+              <div id="cntScans" style="font-family:var(--font-mono); font-size:46px; font-weight:900; color:var(--cyan); line-height:1.1; margin-top:4px;">0</div>
+            </div>
+            <div style="background:#070b16; border:1px solid var(--border); border-radius:14px; padding:14px 16px;">
+              <div style="font-size:12px; color:var(--muted); text-transform:uppercase; font-weight:700;">Datapunten / scan</div>
+              <div style="font-family:var(--font-mono); font-size:46px; font-weight:900; color:var(--lime); line-height:1.1; margin-top:4px;">14</div>
+            </div>
+          </div>
+
+          <div style="background:#070b16; border:2px solid rgba(255,71,87,0.55); border-radius:18px; padding:18px 22px; text-align:center;">
+            <div style="font-size:13px; color:#ffb3ba; text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Totaal buitgemaakte datapunten</div>
+            <div id="cntTotalData" style="font-family:var(--font-mono); font-size:74px; font-weight:900; color:#ff4757; line-height:1.05; text-shadow:0 0 28px rgba(255,71,87,0.35);">0</div>
+            <div style="height:10px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden; margin-top:8px;">
+              <div id="dataMeterBar" style="height:100%; width:0%; background:linear-gradient(90deg, var(--amber), #ff4757); transition:width .35s ease;"></div>
+            </div>
+            <div id="cntDeviceSummary" style="font-family:var(--font-mono); font-size:12.5px; color:var(--muted); margin-top:8px;">
+              Nog geen scans — klik op +1 of gebruik de live server
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <button class="action-btn" data-add-scan="1">+1 Scan</button>
+            <button class="action-btn" data-add-scan="5">+5 Scans</button>
+            <button class="action-btn" data-add-scan="25">Hele klas (25)</button>
+            <button class="action-btn" id="btnScanReset2" style="border-color:var(--border); color:var(--muted); background:transparent;">Reset</button>
+          </div>
+        </div>
+
+        <!-- Right: What leaked immediately -->
+        <div class="card" style="justify-content:space-between; padding:22px 24px;">
+          <h3>🕵️ Wat 1 QR-scan binnen 1 sec ziet:</h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:12px; padding:12px 14px;">
+              <div style="font-weight:800; color:var(--cyan); font-size:15px;">📱 Apparaat &amp; OS</div>
+              <div style="font-size:13.5px; color:#cbd5e1; margin-top:4px;">iPhone / Android, browser, CPU-cores &amp; RAM-klasse</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:12px; padding:12px 14px;">
+              <div style="font-weight:800; color:var(--lime); font-size:15px;">📐 Scherm &amp; Taal</div>
+              <div style="font-size:13.5px; color:#cbd5e1; margin-top:4px;">Exacte resolutie, pixelratio, venster &amp; taalinstelling</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:12px; padding:12px 14px;">
+              <div style="font-weight:800; color:#ffa07a; font-size:15px;">📍 Regio &amp; Netwerk</div>
+              <div style="font-size:13.5px; color:#cbd5e1; margin-top:4px;">IP-locatie, tijdzone &amp; wifi/4G-verbindingstype</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:12px; padding:12px 14px;">
+              <div style="font-weight:800; color:#c4b5fd; font-size:15px;">🍪 Bron &amp; Tracking</div>
+              <div style="font-size:13.5px; color:#cbd5e1; margin-top:4px;">Welke QR, hoe laat exact &amp; of cookies aan staan</div>
+            </div>
+          </div>
+          <div style="padding:12px 14px; border-radius:12px; background:rgba(0,229,255,0.10); border:1px solid rgba(0,229,255,0.3); font-size:14.5px; line-height:1.45;">
+            ⚡ <strong>De les:</strong> Niemand vroeg <em>“Is deze QR-code veilig?”</em> — en toch ligt er binnen 10 seconden al een schat aan data!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: KERNCONCEPT -->
+    <section class="slide" data-phase="0" data-notes="Leg de omdraaiing uit: normaal zet je op een sleutelhanger trots je naam of geboortedatum. Maar als je sleutels vallen op schoolplein of in de trein, is dat eigenlijk een rondlopend datalek. Wij draaien het om!">
+      <div class="slide-header">
+        <span class="kicker">💡 Het Kernconcept</span>
+        <span class="time-tag">Waarom geen naam op je sleutelhanger?</span>
+      </div>
+      <h2>Draai het om: van <span style="color:#ff8b95;">Datalek</span> naar <span style="color:var(--cyan);">Data-Avatar</span></h2>
+
+      <div class="grid-2">
+        <div class="card bad">
+          <span class="badge-corner badge-red">Oud idee: Anti-Privacy</span>
+          <h3 style="font-size:26px;">Naam + Geboortedatum</h3>
+          <ul class="big-list">
+            <li><span>🚨</span><span>Iedereen die je sleutels vindt, ziet <strong>direct</strong> wie je bent.</span></li>
+            <li><span>🔓</span><span>Makkelijk te misbruiken voor wachtwoorden, socials of oplichting.</span></li>
+            <li><span>🪪</span><span>Je draagt letterlijk je eigen persoonsgegevens aan je tas.</span></li>
+          </ul>
+          <div style="margin-top:auto; padding:12px 16px; border-radius:12px; background:rgba(255,71,87,0.12); font-size:15px; color:#ffb3ba;">
+            Sleutels kwijt = <strong>privégegevens op straat.</strong>
+          </div>
+        </div>
+
+        <div class="card good">
+          <span class="badge-corner badge-cyan">Nieuw idee: Gecodeerd</span>
+          <h3 style="font-size:26px;">De Gecodeerde Data-Keychain</h3>
+          <ul class="big-list">
+            <li><span>🧩</span><span>Je kiest <strong>3 persoonlijke datapunten</strong> over jezelf.</span></li>
+            <li><span>📐</span><span>Je vertaalt ze naar <strong>symbolen, vormen of hoogtes</strong>.</span></li>
+            <li><span>🔐</span><span>Alleen <strong>jij</strong> hebt de sleutel om je hanger te 'ontsleutelen'.</span></li>
+          </ul>
+          <div style="margin-top:auto; padding:12px 16px; border-radius:12px; background:rgba(0,229,255,0.12); font-size:15px; color:#a5f3fc;">
+            Voor buitenstaanders: <strong>vet 3D-design.</strong> Voor jou: <strong>jouw profiel.</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout-bar" style="justify-content:space-around;">
+        <span><strong>00:00 – 10:00</strong> · 1. Privacy &amp; Cookies</span>
+        <span style="color:var(--muted);">➔</span>
+        <span><strong>10:00 – 18:00</strong> · 2. Profiel Coderen (papier)</span>
+        <span style="color:var(--muted);">➔</span>
+        <span><strong>18:00 – 38:00</strong> · 3. Bouwen in Tinkercad</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: FASE 1 PRIKKELVRAAG & COOKIES -->
+    <section class="slide" data-phase="1" data-notes="Start met handopsteken! Klik desnoods op de groene 'ALLES ACCEPTEREN' knop om te laten zien hoe websites ons sturen (dark patterns: grote felle knop vs. minuscuul linkje).">
+      <div class="slide-header">
+        <span class="kicker">Fase 1 · De Privacy-Check &amp; Cookies</span>
+        <span class="time-tag">00:00 – 10:00 (10 min) | Klassikaal &amp; interactief</span>
+      </div>
+
+      <h2>Prikkelvraag — Even eerlijk... 👀</h2>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:26px; align-items:center; flex:1;">
+        <div style="display:flex; flex-direction:column; gap:18px;">
+          <div style="font-family:var(--font-display); font-size:36px; font-weight:900; line-height:1.18; color:#fff;">
+            “Wie heeft er vandaag al op <span style="color:var(--lime);">‘Accepteren’</span> geklikt zonder te lezen?”
+          </div>
+          <p class="lead" style="font-size:19px;">
+            Steek je hand op! Waarom doet bijna iedereen dat? Omdat apps en websites het je expres heel makkelijk maken om ‘Ja’ te zeggen — en heel lastig om ‘Nee’ te kiezen.
+          </p>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button class="action-btn" id="btnPollPlus">+1 Hand omhoog</button>
+            <button class="action-btn" id="btnPollReset" style="border-color:var(--border); color:var(--muted); background:transparent;">Reset</button>
+            <span id="pollCount" style="font-family:var(--font-mono); font-size:20px; font-weight:800; color:var(--lime); margin-left:6px;">0 leerlingen</span>
+          </div>
+        </div>
+
+        <div class="cookie-box">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:32px;">🍪</span>
+            <div>
+              <h3 style="font-size:21px;">Wij waarderen jouw privacy*</h3>
+              <span style="font-size:12px; color:var(--muted);">*maar vooral jouw data</span>
+            </div>
+          </div>
+          <p style="font-size:15px; line-height:1.5; color:#cbd5e1;">
+            Door op Accepteren te klikken geef je ons en <strong>482 advertentiepartners</strong> toestemming om je locatie, apparaat en klikgedrag te volgen over het hele internet.
+          </p>
+          <div id="cookieFeedback" style="display:none; padding:10px 14px; border-radius:10px; background:rgba(255,71,87,0.16); border:1px solid rgba(255,71,87,0.45); font-size:14px; color:#ffb3ba;">
+            ⚡ <strong>Bam!</strong> Binnen 0,2 seconden ben je gekoppeld aan je advertentieprofiel.
+          </div>
+          <div class="cookie-actions">
+            <button class="btn-tiny-settings" id="btnCookieNo">Voorkeuren (14 schermen)</button>
+            <button class="btn-accept-trap" id="btnCookieYes">ALLES ACCEPTEREN ✓</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: DATA & TRACKING IN 5 SECONDEN -->
+    <section class="slide" data-phase="1" data-notes="Bespreek wat een app of website binnen 5 seconden al weet. Gebruik evt. de 'Live Browser-Check' knop: die leest alleen gegevens uit die deze browser zelf standaard meestuurt (schermresolutie, OS, taal) — super herkenbaar voor leerlingen.">
+      <div class="slide-header">
+        <span class="kicker">Fase 1 · Wat is Data &amp; Tracking?</span>
+        <span class="time-tag">00:00 – 10:00 | Binnen 5 seconden</span>
+      </div>
+      <h2>Wat een website binnen <span style="color:var(--cyan);">5 seconden</span> van je weet</h2>
+
+      <div class="grid-3">
+        <div class="card">
+          <div style="font-size:42px;">📍</div>
+          <h3>1. Locatie</h3>
+          <p style="font-size:16px; color:#cbd5e1; line-height:1.5;">
+            Via je IP-adres of GPS weet een app in welke stad of wijk je bent — en zelfs waar je vaak langsloopt.
+          </p>
+          <div style="margin-top:auto; font-family:var(--font-mono); font-size:13px; color:var(--cyan);">Bijv. Zoetermeer · School-wifi</div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:42px;">📱</div>
+          <h3>2. Apparaat</h3>
+          <p style="font-size:16px; color:#cbd5e1; line-height:1.5;">
+            Welk type telefoon/laptop je hebt, hoe groot je scherm is, welke browser en welke taal je spreekt.
+          </p>
+          <div id="liveDeviceInfo" style="margin-top:auto; font-family:var(--font-mono); font-size:13px; color:var(--cyan);">Klik onderaan voor live browser-check</div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:42px;">👆</div>
+          <h3>3. Klikgedrag</h3>
+          <p style="font-size:16px; color:#cbd5e1; line-height:1.5;">
+            Hoelang je naar een TikTok kijkt, waarop je tikt, hoe snel je scrolt en waar je op afhaakt.
+          </p>
+          <div style="margin-top:auto; font-family:var(--font-mono); font-size:13px; color:var(--cyan);">Bouwt een haarscherp profiel</div>
+        </div>
+      </div>
+
+      <div class="callout-bar" style="border-color:rgba(163,255,18,0.35); background:rgba(163,255,18,0.07);">
+        <span>💸 <strong>Hoe verdienen ‘gratis’ apps geld?</strong> Ze verkopen geen app aan jou — ze verkopen <strong>jouw profiel &amp; aandacht</strong> aan adverteerders.</span>
+        <button class="action-btn" id="btnLiveBrowser">🔍 Live Check</button>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: OPENBAAR VS PRIVE & ENCRYPTIE -->
+    <section class="slide" data-phase="1" data-notes="Het bruggetje naar het maken: niet alle data is gevaarlijk. Je muzieksmaak delen is prima, maar wachtwoorden en adressen houd je achter slot. Introduceer encryptie/versleuteling: zo verpakken dat alleen jij het leest.">
+      <div class="slide-header">
+        <span class="kicker">Fase 1 · Het Bruggetje</span>
+        <span class="time-tag">Openbaar vs. Privé &amp; Versleuteling</span>
+      </div>
+      <h2>Wat deel je wél — en wat gaat <span style="color:var(--red);">achter slot</span>?</h2>
+
+      <div class="grid-2" style="flex:0 1 auto;">
+        <div class="card lime-card" style="padding:20px 24px;">
+          <span class="badge-corner badge-green">🟢 Veilig om (gecodeerd) te delen</span>
+          <h3>Openbare / Onopvallende Data</h3>
+          <ul class="big-list">
+            <li><span>🎵</span><span>Je <strong>muzieksmaak</strong> (pop, hiphop, techno...)</span></li>
+            <li><span>🎮</span><span>Je <strong>favoriete game</strong> of sport</span></li>
+            <li><span>⏱️</span><span>Een <strong>los getal</strong> zonder uitleg (bijv. 4)</span></li>
+          </ul>
+        </div>
+
+        <div class="card bad" style="padding:20px 24px;">
+          <span class="badge-corner badge-red">🔴 Achter slot &amp; grendel!</span>
+          <h3>Privé-data (NOOIT op je hanger)</h3>
+          <ul class="big-list">
+            <li><span>🔑</span><span><strong>Wachtwoorden</strong> of pincodes</span></li>
+            <li><span>🏠</span><span>Je <strong>huisadres</strong> of schoolrooster</span></li>
+            <li><span>📞</span><span>Je <strong>telefoonnummer</strong> of volledige naam + geboortedatum</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card good" style="margin-top:14px; padding:18px 26px; flex-direction:row; align-items:center; justify-content:space-between; gap:24px;">
+        <div style="flex:1;">
+          <div style="font-family:var(--font-mono); font-size:13px; font-weight:800; color:var(--cyan); text-transform:uppercase; letter-spacing:0.08em;">🔐 Begrip: Encryptie / Versleuteling</div>
+          <p style="font-size:18px; line-height:1.45; margin-top:6px;">
+            <strong>Informatie zó verpakken dat een buitenstaander niet ziet wat er staat — maar jij wel.</strong>
+          </p>
+        </div>
+        <div style="display:flex; align-items:center; gap:14px; background:#070b16; padding:12px 18px; border-radius:14px; border:1px solid var(--border); font-family:var(--font-mono);">
+          <span style="color:var(--muted); font-size:14px;">"Gamer · 4u · Sam"</span>
+          <span style="color:var(--cyan); font-size:20px;">➔</span>
+          <span style="color:var(--lime); font-size:18px; font-weight:800;">[ ⬡ · ▮▮▮▮ · ⚡ ]</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: FASE 2 INTRO (WERKBLAD) -->
+    <section class="slide" data-phase="2" data-notes="Deel nu de half-A4 werkbladen uit. Laat de laptops nog 8 minuten dicht! Eerst ontwerpen op papier voorkomt dat ze direct doelloos gaan klikken in Tinkercad.">
+      <div class="slide-header">
+        <span class="kicker lime">Fase 2 · Jouw Data-Profiel Coderen</span>
+        <span class="time-tag">10:00 – 18:00 (8 min) | Op papier (Werkblad)</span>
+      </div>
+      <h2>Eerst op papier: <span style="color:var(--lime);">3 vragen ➔ 3 codes</span></h2>
+      <p class="lead">Voordat je een scherm aanraakt, vul je het <strong>half A4-werkblad</strong> in. Zo bedenk je een strakke code die klopt én veilig is.</p>
+
+      <div class="grid-3">
+        <div class="card good">
+          <span class="badge-corner badge-cyan">Datapunt 1</span>
+          <h3 style="font-size:24px;">Getal ➔ Aantal of Hoogte</h3>
+          <p style="font-size:16px; color:#cbd5e1; line-height:1.5;">
+            Kies een persoonlijk getal, bijv. je <strong>geboortemaand</strong> of hoeveel <strong>uur per dag</strong> je op je telefoon zit.
+          </p>
+          <div style="margin-top:auto; background:rgba(0,229,255,0.12); padding:12px; border-radius:12px; font-size:15px;">
+            💡 <strong>Voorbeeld:</strong> 4 uur = <strong>4 ringen</strong>, <strong>4 blokjes</strong> of <strong>4 mm hoog</strong>.
+          </div>
+        </div>
+
+        <div class="card lime-card">
+          <span class="badge-corner badge-green">Datapunt 2</span>
+          <h3 style="font-size:24px;">Categorie ➔ Basisvorm</h3>
+          <p style="font-size:16px; color:#cbd5e1; line-height:1.5;">
+            Wat is jouw grootste <strong>online rol</strong>? Elke rol krijgt een vaste 3D-vorm op je sleutelhanger.
+          </p>
+          <div style="margin-top:auto; background:rgba(163,255,18,0.12); padding:12px; border-radius:12px; font-size:15px;">
+            ⬡ Gamer · ★ Creator · ● Sport · ▲ Muziek
+          </div>
+        </div>
+
+        <div class="card coral-card">
+          <span class="badge-corner badge-coral">Datapunt 3</span>
+          <h3 style="font-size:24px;">Beveiliging ➔ Symbool / Code</h3>
+          <p style="font-size:16px; color:#cbd5e1; line-height:1.5;">
+            Geen volledige voornaam of wachtwoord! (Want dat is een <strong>datalek</strong> als je je sleutels verliest.)
+          </p>
+          <div style="margin-top:auto; background:rgba(255,107,53,0.14); padding:12px; border-radius:12px; font-size:15px;">
+            🔐 Kies een <strong>eigen symbool</strong> of <strong>gecodeerde letters</strong>.
+          </div>
+        </div>
+      </div>
+
+      <div class="callout-bar">
+        <span>✏️ <strong>Regel tijdens deze 8 minuten:</strong> Laptops blijven nog dicht! Eerst schetsen, dan bouwen.</span>
+        <a class="action-btn" href="werkblad.html" target="_blank" style="text-decoration:none;">📄 Bekijk Werkblad</a>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: INTERACTIEF CODEBOEK & KEYCHAIN LAB -->
+    <section class="slide" data-phase="2" data-notes="Gebruik deze interactieve slide om samen met de klas live te testen hoe de 3 datapunten eruitzien als 3D-sleutelhanger. Klik verschillende rollen, getallen en geheime codes aan!">
+      <div class="slide-header">
+        <span class="kicker lime">Fase 2 · Het Codeboek (Interactief)</span>
+        <span class="time-tag">Test hoe jouw 3 datapunten eruitzien</span>
+      </div>
+      <h2>Stel live een <span style="color:var(--cyan);">Data-Keychain</span> samen</h2>
+
+      <div class="config-grid">
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card" style="padding:16px 20px;">
+            <div style="font-size:13px; font-weight:800; color:var(--cyan); text-transform:uppercase;">1. Datapunt 1 — Getal (aantal / hoogte)</div>
+            <div class="pill-row" id="cfgNumRow">
+              <button class="choice-chip" data-num="2">2 (2 blokjes / 2 mm)</button>
+              <button class="choice-chip active" data-num="4">4 (4 blokjes / 4 mm)</button>
+              <button class="choice-chip" data-num="6">6 (6 blokjes / 6 mm)</button>
+              <button class="choice-chip" data-num="8">8 (8 blokjes / 8 mm)</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:16px 20px;">
+            <div style="font-size:13px; font-weight:800; color:var(--lime); text-transform:uppercase;">2. Datapunt 2 — Categorie (Online rol ➔ Basisvorm)</div>
+            <div class="pill-row" id="cfgRoleRow">
+              <button class="choice-chip active" data-role="gamer">🎮 Gamer = Zeshoek</button>
+              <button class="choice-chip" data-role="creator">🎬 Creator/TikTok = Ster</button>
+              <button class="choice-chip" data-role="sport">⚽ Sport = Cirkel</button>
+              <button class="choice-chip" data-role="muziek">🎵 Muziek = Driehoek</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:16px 20px;">
+            <div style="font-size:13px; font-weight:800; color:#ffa07a; text-transform:uppercase;">3. Datapunt 3 — Beveiliging (Symbool / Gecodeerde initialen)</div>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button class="choice-chip active" data-sym="⚡">⚡ Bliksem</button>
+              <button class="choice-chip" data-sym="🔑">🔑 Sleutel</button>
+              <button class="choice-chip" data-sym="★">✦ Ster-code</button>
+              <input class="code-input" id="cfgCodeInput" maxlength="4" value="S-7" title="Gecodeerde letters">
+            </div>
+            <span style="font-size:12px; color:var(--muted);">⚠️ Tip: Gebruik nooit je volledige voornaam of wachtwoord!</span>
+          </div>
+        </div>
+
+        <!-- Live SVG 3D Keychain Preview -->
+        <div class="preview-stage">
+          <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-family:var(--font-mono); font-size:13px; color:var(--cyan); font-weight:700;">LIVE 3D-VOORBEELD</span>
+            <span style="font-family:var(--font-mono); font-size:12px; color:var(--muted);">Basis: 50 × 25 × 4 mm | Gat: Ø 5 mm</span>
+          </div>
+
+          <svg id="liveKeychainSvg" viewBox="0 0 460 220" width="100%" height="220"></svg>
+
+          <div id="decodeSummary" style="width:100%; background:rgba(7,11,22,0.85); border:1px solid var(--border); border-radius:12px; padding:12px 16px; font-size:14px; line-height:1.45;">
+            🔐 <strong>Alleen jij weet:</strong> Gamer (Zeshoek) · Getal 4 (4 blokjes) · Code <span style="color:var(--lime);">⚡ S-7</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: VOORBEELD VAN WERKBLAD NAAR 3D -->
+    <section class="slide" data-phase="2" data-notes="Laat dit concrete voorbeeld zien zodat iedere leerling snapt hoe het ingevulde half-A4 werkblad straks letterlijk op het werkvlak in Tinkercad komt te liggen.">
+      <div class="slide-header">
+        <span class="kicker lime">Fase 2 · Voorbeeld</span>
+        <span class="time-tag">Van half A4'tje naar 3D-ontwerp</span>
+      </div>
+      <h2>Zo vertaal je jouw antwoorden</h2>
+
+      <div class="grid-2">
+        <div class="card" style="justify-content:space-between;">
+          <span class="badge-corner badge-green">Op papier (Werkblad)</span>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div style="padding:14px; border-radius:12px; background:rgba(255,255,255,0.04); border-left:4px solid var(--cyan);">
+              <div style="font-size:13px; color:var(--muted);">Vraag 1 · Getal (bijv. schermtijd)</div>
+              <div style="font-size:19px; font-weight:700;">“4 uur per dag” ➔ <span style="color:var(--cyan);">4 blokjes (of 4 mm hoog)</span></div>
+            </div>
+            <div style="padding:14px; border-radius:12px; background:rgba(255,255,255,0.04); border-left:4px solid var(--lime);">
+              <div style="font-size:13px; color:var(--muted);">Vraag 2 · Online rol</div>
+              <div style="font-size:19px; font-weight:700;">“Gamer” ➔ <span style="color:var(--lime);">Zeshoek (Polygon)</span></div>
+            </div>
+            <div style="padding:14px; border-radius:12px; background:rgba(255,255,255,0.04); border-left:4px solid var(--coral);">
+              <div style="font-size:13px; color:var(--muted);">Vraag 3 · Beveiliging</div>
+              <div style="font-size:19px; font-weight:700;">Geen “Sam”, maar ➔ <span style="color:#ffa07a;">Bliksem ⚡ + S-7</span></div>
+            </div>
+          </div>
+          <p style="font-size:14px; color:var(--muted);">⏱️ Nog 2 minuten om je schets af te maken voordat de laptops open gaan!</p>
+        </div>
+
+        <div class="card good" style="justify-content:center; align-items:center; text-align:center;">
+          <span class="badge-corner badge-cyan">Resultaat in 3D</span>
+          <svg viewBox="0 0 420 210" width="100%" height="205">
+            <!-- Baseplate top & depth -->
+            <rect x="26" y="58" width="368" height="108" rx="22" fill="#0d253f" stroke="#00e5ff" stroke-width="2.5"/>
+            <rect x="26" y="46" width="368" height="108" rx="22" fill="#17385c" stroke="#00e5ff" stroke-width="3"/>
+            <!-- Dimension annotations -->
+            <line x1="26" y1="184" x2="394" y2="184" stroke="#94a3b8" stroke-width="1.5"/>
+            <text x="210" y="201" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Mono, monospace" font-size="13">50 mm</text>
+            <!-- 5mm Hole -->
+            <circle cx="62" cy="100" r="16" fill="#070b16" stroke="#ff6b35" stroke-width="3"/>
+            <text x="62" y="28" text-anchor="middle" fill="#ffa07a" font-family="Noto Sans Mono, monospace" font-size="12">Gat Ø 5mm</text>
+            <!-- Datapunt 2: Zeshoek -->
+            <polygon points="140,66 168,82 168,118 140,134 112,118 112,82" fill="#a3ff12"/>
+            <text x="140" y="28" text-anchor="middle" fill="#a3ff12" font-family="Noto Sans, sans-serif" font-weight="700" font-size="12">Gamer</text>
+            <!-- Datapunt 1: 4 blocks -->
+            <rect x="200" y="76" width="16" height="48" rx="3" fill="#00e5ff"/>
+            <rect x="222" y="76" width="16" height="48" rx="3" fill="#00e5ff"/>
+            <rect x="244" y="76" width="16" height="48" rx="3" fill="#00e5ff"/>
+            <rect x="266" y="76" width="16" height="48" rx="3" fill="#00e5ff"/>
+            <text x="241" y="28" text-anchor="middle" fill="#00e5ff" font-family="Noto Sans, sans-serif" font-weight="700" font-size="12">4 uur</text>
+            <!-- Datapunt 3: Symbool -->
+            <polygon points="334,67 314,102 332,102 324,132 356,94 338,94" fill="#ff6b35"/>
+            <text x="336" y="28" text-anchor="middle" fill="#ffa07a" font-family="Noto Sans, sans-serif" font-weight="700" font-size="12">Code</text>
+          </svg>
+          <p style="font-size:16px; color:#e2e8f0; margin-top:6px;">
+            <strong>Privé &amp; Stijlvol:</strong> niemand ziet jouw gegevens, alleen een strak 3D-ontwerp.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: FASE 3 TINKERCAD 3-MINUTEN DEMO -->
+    <section class="slide" data-phase="3" data-notes="Laptops open! Geef nu in maximaal 3 minuten op het digibord een snelle demo van deze exact 3 basisacties in Tinkercad: (1) Box 50x25x4 mm, (2) 3 datavormen erop + hoogtes aanpassen, (3) Hole cilinder 5mm + alles groeperen met Ctrl+G.">
+      <div class="slide-header">
+        <span class="kicker coral">Fase 3 · Bouwen in Tinkercad</span>
+        <span class="time-tag">18:00 – 38:00 (20 min) | 3-minuten demo op scherm</span>
+      </div>
+      <h2>De <span class="gradient-coral">3 Basisacties</span> in Tinkercad</h2>
+
+      <div class="grid-3">
+        <div class="card coral-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="badge-corner badge-coral">Stap 1</span>
+            <span style="font-family:var(--font-mono); color:#ffa07a; font-weight:700;">50 × 25 × 4 mm</span>
+          </div>
+          <h3>Basisvorm slepen</h3>
+          <svg viewBox="0 0 260 115" width="100%" height="115">
+            <rect x="25" y="34" width="210" height="58" rx="10" fill="#ff6b35" stroke="#ffd2c2" stroke-width="2"/>
+            <text x="130" y="68" text-anchor="middle" fill="#fff" font-family="Noto Sans Mono, monospace" font-weight="800" font-size="15">50 × 25 × 4 mm</text>
+          </svg>
+          <p style="font-size:16px; color:#cbd5e1; line-height:1.45;">
+            Sleep een rode <strong>Box</strong> (of ronde balk) naar het blauwe werkvlak. Pas de maat aan naar <strong>50 × 25 × 4 mm</strong>.
+          </p>
+        </div>
+
+        <div class="card good">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="badge-corner badge-cyan">Stap 2</span>
+            <span style="font-family:var(--font-mono); color:var(--cyan); font-weight:700;">Hoogtes &amp; Vormen</span>
+          </div>
+          <h3>3 Datavormen plaatsen</h3>
+          <svg viewBox="0 0 260 115" width="100%" height="115">
+            <rect x="20" y="48" width="220" height="46" rx="8" fill="#1e3a5f" stroke="#00e5ff" stroke-width="2"/>
+            <polygon points="75,30 92,40 92,62 75,72 58,62 58,40" fill="#a3ff12"/>
+            <rect x="115" y="26" width="12" height="44" rx="2" fill="#00e5ff"/>
+            <rect x="133" y="34" width="12" height="36" rx="2" fill="#00e5ff"/>
+            <rect x="151" y="20" width="12" height="50" rx="2" fill="#00e5ff"/>
+            <polygon points="200,24 186,50 198,50 192,72 214,44 202,44" fill="#ff6b35"/>
+          </svg>
+          <p style="font-size:16px; color:#cbd5e1; line-height:1.45;">
+            Zet je <strong>3 gecodeerde vormen</strong> op je basisvorm (omhoog met het zwarte pijltje of via de <strong>Workplane</strong>-tool) en pas de hoogtes aan.
+          </p>
+        </div>
+
+        <div class="card lime-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="badge-corner badge-green">Stap 3</span>
+            <span style="font-family:var(--font-mono); color:var(--lime); font-weight:700;">Ctrl + G</span>
+          </div>
+          <h3>Gat (Hole) &amp; Groeperen</h3>
+          <svg viewBox="0 0 260 115" width="100%" height="115">
+            <rect x="25" y="42" width="210" height="52" rx="10" fill="#17385c" stroke="#a3ff12" stroke-width="2"/>
+            <circle cx="56" cy="68" r="14" fill="#070b16" stroke="#94a3b8" stroke-width="3" stroke-dasharray="4 3"/>
+            <text x="150" y="73" text-anchor="middle" fill="#a3ff12" font-family="Noto Sans Mono, monospace" font-weight="800" font-size="16">Ø 5 mm + Ctrl+G</text>
+          </svg>
+          <p style="font-size:16px; color:#cbd5e1; line-height:1.45;">
+            Sleep een grijze <strong>Cylinder ‘Hole’</strong> van <strong>5 × 5 mm</strong> aan de rand. Selecteer alles (<strong>Ctrl+A</strong>) en groepeer met <strong>Ctrl+G</strong>!
+          </p>
+        </div>
+      </div>
+
+      <div class="callout-bar">
+        <span>💾 <strong>Klaar?</strong> Klik rechtsboven op <strong>Export → .STL</strong> om je bestand op te slaan en te printen op het <strong>ONC</strong>!</span>
+        <span class="kbd">Ctrl + G = Groeperen</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: PRINT-CHECKLIST & EXPORT VOOR ONC -->
+    <section class="slide" data-phase="3" data-notes="Voorkom mislukte 3D-prints op het ONC! Loop deze 4 checks snel langs voordat leerlingen hun .stl inleveren.">
+      <div class="slide-header">
+        <span class="kicker coral">Fase 3 · 3D-Print Check</span>
+        <span class="time-tag">Klaar voor de 3D-printer op het ONC</span>
+      </div>
+      <h2>Check dit vóórdat je <span style="color:var(--lime);">.STL</span> opslaat!</h2>
+
+      <div class="grid-2">
+        <div class="card" style="gap:14px;">
+          <h3>✅ Technische 3D-Print Check</h3>
+          <ul class="big-list">
+            <li><span>🧱</span><span><strong>Geen zwevende onderdelen:</strong> Zorg dat je vormen echt in/op de basis zitten (overlap van ±1 mm).</span></li>
+            <li><span>🕳️</span><span><strong>Sleutelring-gat Ø 5 mm:</strong> Minimaal 2–3 mm rand om het gat zodat hij niet afbreekt.</span></li>
+            <li><span>🔗</span><span><strong>Alles gegroepeerd?</strong> Eén geheel gemaakt met <span class="kbd">Ctrl + G</span> (anders wordt het gat geen echt gat!).</span></li>
+            <li><span>📏</span><span><strong>Maat klopt:</strong> Basis rond <strong>50 × 25 × 4 mm</strong> (niet per ongeluk 50 cm!).</span></li>
+          </ul>
+        </div>
+
+        <div class="card good" style="justify-content:space-between;">
+          <div>
+            <span class="badge-corner badge-cyan">Export Stappen</span>
+            <h3 style="margin-top:12px;">Opslaan voor het ONC</h3>
+            <ol style="margin-top:14px; padding-left:22px; display:flex; flex-direction:column; gap:12px; font-size:18px; line-height:1.45; color:#e2e8f0;">
+              <li>Geef je ontwerp een herkenbare bestandsnaam:<br><code style="color:var(--lime); font-family:var(--font-mono); font-size:15px;">Voornaam_Klas_Keychain.stl</code></li>
+              <li>Klik rechtsboven op <strong>Export</strong> → kies <strong>.STL</strong>.</li>
+              <li>Lever het <strong>.stl-bestand</strong> in om te printen op het <strong>ONC</strong>.</li>
+            </ol>
+          </div>
+          <div style="padding:14px 16px; border-radius:12px; background:rgba(255,71,87,0.12); border:1px solid rgba(255,71,87,0.35); font-size:15px;">
+            🔐 <strong>Laatste Privacy-Check:</strong> Staat er écht geen volledige naam, adres of wachtwoord op het 3D-model?
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: LIVE BOUW-DASHBOARD & TIMER (20 MIN) -->
+    <section class="slide" data-phase="3" data-notes="Laat deze slide op het bord staan terwijl leerlingen 20 minuten bouwen. Start de 20:00 timer op het scherm zodat iedereen weet hoeveel tijd er nog is.">
+      <div class="slide-header">
+        <span class="kicker coral">Fase 3 · Hands-on Bouwtijd</span>
+        <span class="time-tag">18:00 – 38:00 (20 min) | Aan de slag!</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1.15fr; gap:26px; flex:1; align-items:stretch;">
+        <div class="card lime-card" style="justify-content:center; align-items:center; text-align:center;">
+          <div style="font-size:14px; font-weight:800; letter-spacing:0.1em; color:var(--lime); text-transform:uppercase;">Resterende Bouwtijd</div>
+          <div class="mega-timer" id="boardTimer">20:00</div>
+          <div style="display:flex; gap:10px; margin-top:8px;">
+            <button class="action-btn" id="btnBoardStart">▶ Start / Pauze</button>
+            <button class="action-btn" id="btnBoardReset" style="border-color:var(--border); color:var(--muted); background:transparent;">↺ 20:00</button>
+          </div>
+          <p style="font-size:14px; color:#cbd5e1; margin-top:10px;">Klaar? Sla op als <strong>.STL</strong> voor het <strong>ONC</strong>!</p>
+        </div>
+
+        <div class="card" style="justify-content:space-between;">
+          <h3>📌 Spiekbriefje op het bord</h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:15px;">
+            <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04);">
+              <strong style="color:var(--cyan);">Basisvorm:</strong><br>50 × 25 × 4 mm
+            </div>
+            <div style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04);">
+              <strong style="color:var(--coral);">Sleutelgat:</strong><br>Hole cilinder Ø 5 mm
+            </div>
+          </div>
+
+          <div style="padding:12px 14px; border-radius:12px; background:rgba(0,229,255,0.08); border:1px solid rgba(0,229,255,0.25); font-size:15px; line-height:1.5;">
+            <strong style="color:var(--lime);">Online Rol (Datapunt 2):</strong><br>
+            🎮 Gamer = <strong>Zeshoek</strong> &nbsp;|&nbsp; 🎬 Creator/TikTok = <strong>Ster</strong><br>
+            ⚽ Sport = <strong>Cirkel</strong> &nbsp;|&nbsp; 🎵 Muziek = <strong>Driehoek</strong>
+          </div>
+
+          <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:13px; color:#cbd5e1;">
+            <span><span class="kbd">Ctrl + G</span> Groeperen</span>
+            <span><span class="kbd">Ctrl + D</span> Dupliceren</span>
+            <span><span class="kbd">Ctrl + Z</span> Stap terug</span>
+            <span><span class="kbd">W</span> Workplane</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: WRAP-UP & ONTSLEUTEL-TEST -->
+    <section class="slide" data-phase="3" data-notes="Sluit klassikaal af: laat buurmannen elkaars scherm bekijken. Als de buurman het NIET direct kan ontcijferen, is de encryptie geslaagd! Herhaal de kernboodschap over cookies en privégegevens.">
+      <div class="slide-header">
+        <span class="kicker violet">🏁 Afronding · De Ontsleutel-Test</span>
+        <span class="time-tag">38:00 | Missie volbracht</span>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:20px; flex:1; justify-content:center;">
+        <h2 style="font-size:44px;">Test je ontwerp met je buurman! 🔐</h2>
+
+        <div class="grid-3" style="flex:0 1 auto;">
+          <div class="card good">
+            <div style="font-size:34px;">🕵️</div>
+            <h3>1. De Ontsleutel-Test</h3>
+            <p style="font-size:16px; color:#cbd5e1; line-height:1.45;">
+              Kijk naar het scherm naast je. Kun je raden wat de 3 datapunten zijn? <strong>Nee? Top!</strong> Dan werkt jouw versleuteling.
+            </p>
+          </div>
+          <div class="card lime-card">
+            <div style="font-size:34px;">🍪</div>
+            <h3>2. Morgen op je telefoon</h3>
+            <p style="font-size:16px; color:#cbd5e1; line-height:1.45;">
+              Klik je de volgende keer blind op ‘Alles accepteren’, of check je eerst wat je weggeeft?
+            </p>
+          </div>
+          <div class="card coral-card">
+            <div style="font-size:34px;">🖨️</div>
+            <h3>3. Op naar de 3D-printer</h3>
+            <p style="font-size:16px; color:#cbd5e1; line-height:1.45;">
+              Check of je <strong>.STL-bestand</strong> is opgeslagen zodat jouw Data-Avatar geprint kan worden op het <strong>ONC</strong>!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout-bar" style="border-color:rgba(139,92,246,0.45); background:rgba(139,92,246,0.12);">
+        <span>🎉 <strong>Goed gewerkt!</strong> Jouw persoonlijke Data-Keychain is veilig, uniek en klaar voor de printer.</span>
+        <span style="font-family:var(--font-mono); color:var(--cyan); font-weight:700;">ONC · 3D-PRINT READY</span>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- Bottom Navigation -->
+<footer class="hud-bottom">
+  <div style="display:flex; align-items:center; gap:8px;">
+    <button class="btn-hud" id="btnPrev">← Vorige</button>
+    <button class="btn-hud" id="btnNext">Volgende →</button>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill" style="width:8.3%;"></div>
+  </div>
+  <div class="slide-counter" id="slideCounter">01 / 12</div>
+</footer>
+
+<!-- Presenter Notes Drawer -->
+<aside class="notes-drawer" id="notesDrawer">
+  <h4>📝 Docent-notitie</h4>
+  <p id="notesText"></p>
+</aside>
+
+<!-- Overview Modal -->
+<div class="grid-modal" id="gridModal">
+  <div class="thumb-grid" id="thumbGrid"></div>
+</div>
+
+<script>
+(() => {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const stage = document.getElementById('stage');
+  const progressFill = document.getElementById('progressFill');
+  const slideCounter = document.getElementById('slideCounter');
+  const notesDrawer = document.getElementById('notesDrawer');
+  const notesText = document.getElementById('notesText');
+  const gridModal = document.getElementById('gridModal');
+  const thumbGrid = document.getElementById('thumbGrid');
+  const phasePills = Array.from(document.querySelectorAll('.phase-pill'));
+
+  let current = 0;
+
+  function fitStage() {
+    const padX = 32, padY = 132;
+    const scaleX = (window.innerWidth - padX) / 1280;
+    const scaleY = (window.innerHeight - padY) / 720;
+    const scale = Math.min(scaleX, scaleY, 1.35);
+    stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  function renderSlides() {
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === current));
+    const num = String(current + 1).padStart(2, '0');
+    const tot = String(slides.length).padStart(2, '0');
+    slideCounter.textContent = `${num} / ${tot}`;
+    progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+    notesText.textContent = slides[current].dataset.notes || '';
+
+    const phase = slides[current].dataset.phase;
+    phasePills.forEach(p => {
+      const targetPhase = slides[Number(p.dataset.goto)].dataset.phase;
+      p.classList.toggle('active', phase === targetPhase);
+    });
+
+    document.querySelectorAll('.thumb-card').forEach((c, idx) => {
+      c.classList.toggle('current', idx === current);
+    });
+  }
+
+  function goTo(idx) {
+    current = Math.max(0, Math.min(slides.length - 1, idx));
+    // ── Pure-JS ISO 18004 QR Generator (Byte-mode, Ver 1..8, ECC-L) ─────────────
+  function makeQRMatrix(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    const CAP = [0, 17, 32, 53, 78, 106, 134, 154, 192];
+    const DATA_CW = [0, 19, 34, 55, 80, 108, 136, 156, 194];
+    const EC_SPEC = [
+      null,
+      [[1, 19, 7]], [[1, 34, 10]], [[1, 55, 15]], [[1, 80, 20]],
+      [[1, 108, 26]], [[2, 68, 18]], [[2, 78, 20]], [[2, 97, 24]],
+    ];
+    let ver = 1;
+    while (ver <= 8 && bytes.length > CAP[ver]) ver++;
+    if (ver > 8) ver = 8;
+    const encBytes = bytes.slice(0, CAP[ver]);
+    const size = 17 + 4 * ver;
+    const grid = Array.from({ length: size }, () => Array(size).fill(0));
+    const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+    const setMod = (r, c, val, res = true) => {
+      if (r < 0 || r >= size || c < 0 || c >= size) return;
+      grid[r][c] = val ? 1 : 0;
+      if (res) reserved[r][c] = true;
+    };
+    const drawFinder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const rr = r0 + r, cc = c0 + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        const on = (r >= 0 && r <= 6 && c >= 0 && c <= 6) &&
+          (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+        setMod(rr, cc, on, true);
+      }
+    };
+    drawFinder(0, 0);
+    drawFinder(0, size - 7);
+    drawFinder(size - 7, 0);
+
+    const ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42]][ver];
+    for (const r of ALIGN) for (const c of ALIGN) {
+      if (reserved[r][c]) continue;
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+        setMod(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0), true);
+      }
+    }
+    for (let i = 8; i < size - 8; i++) { setMod(6, i, i % 2 === 0, true); setMod(i, 6, i % 2 === 0, true); }
+    setMod(4 * ver + 9, 8, 1, true);
+    for (let i = 0; i < 9; i++) if (i !== 6) { reserved[8][i] = true; reserved[i][8] = true; }
+    for (let i = 0; i < 8; i++) { reserved[8][size - 1 - i] = true; reserved[size - 1 - i][8] = true; }
+    if (ver >= 7) {
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) {
+        reserved[r][size - 11 + c] = true; reserved[size - 11 + c][r] = true;
+      }
+    }
+
+    const bits = [];
+    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    pushBits(0b0100, 4);
+    pushBits(encBytes.length, 8);
+    for (const b of encBytes) pushBits(b, 8);
+    const totalDataBits = DATA_CW[ver] * 8;
+    const term = Math.min(4, totalDataBits - bits.length);
+    for (let i = 0; i < term; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const padBytes = [0xec, 0x11];
+    for (let pi = 0; bits.length < totalDataBits; pi++) pushBits(padBytes[pi % 2], 8);
+
+    const dataBytes = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let v = 0;
+      for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+      dataBytes.push(v);
+    }
+
+    const EXP = new Array(512), LOG = new Array(256);
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      EXP[i] = x; LOG[x] = i;
+      x <<= 1; if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+    const rsGen = (deg) => {
+      let p = [1];
+      for (let i = 0; i < deg; i++) {
+        const n = new Array(p.length + 1).fill(0);
+        for (let j = 0; j < p.length; j++) { n[j] ^= p[j]; n[j + 1] ^= gfMul(p[j], EXP[i]); }
+        p = n;
+      }
+      return p;
+    };
+    const rsEnc = (data, ecLen) => {
+      const gen = rsGen(ecLen), res = data.concat(new Array(ecLen).fill(0));
+      for (let i = 0; i < data.length; i++) if (res[i] !== 0) {
+        const c = res[i];
+        for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], c);
+      }
+      return res.slice(data.length);
+    };
+
+    const dataBlocks = [], ecBlocks = [];
+    let offset = 0;
+    for (const [count, dLen, ecLen] of EC_SPEC[ver]) {
+      for (let b = 0; b < count; b++) {
+        const blk = dataBytes.slice(offset, offset + dLen);
+        offset += dLen;
+        dataBlocks.push(blk);
+        ecBlocks.push(rsEnc(blk, ecLen));
+      }
+    }
+    const finalBytes = [];
+    const maxD = Math.max(...dataBlocks.map(b => b.length));
+    for (let i = 0; i < maxD; i++) for (const b of dataBlocks) if (i < b.length) finalBytes.push(b[i]);
+    const maxE = Math.max(...ecBlocks.map(b => b.length));
+    for (let i = 0; i < maxE; i++) for (const b of ecBlocks) if (i < b.length) finalBytes.push(b[i]);
+
+    const finalBits = [];
+    for (const b of finalBytes) for (let i = 7; i >= 0; i--) finalBits.push((b >> i) & 1);
+    const rem = ver >= 2 && ver <= 6 ? 7 : 0;
+    for (let i = 0; i < rem; i++) finalBits.push(0);
+
+    let bi = 0, up = true;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (let i = 0; i < size; i++) {
+        const r = up ? size - 1 - i : i;
+        for (let dc = 0; dc < 2; dc++) {
+          const c = col - dc;
+          if (!reserved[r][c]) grid[r][c] = bi < finalBits.length ? finalBits[bi++] : 0;
+        }
+      }
+      up = !up;
+    }
+
+    const maskFn = [
+      (r, c) => (r + c) % 2 === 0, (r, c) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
+      (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => ((r * c) % 2 + (r * c) % 3) === 0,
+      (r, c) => (((r * c) % 2 + (r * c) % 3) % 2) === 0, (r, c) => (((r + c) % 2 + (r * c) % 3) % 2) === 0,
+    ];
+    const penalty = (m) => {
+      let p = 0;
+      for (let r = 0; r < size; r++) {
+        let run = 1;
+        for (let c = 1; c < size; c++) { if (m[r][c] === m[r][c - 1]) run++; else { if (run >= 5) p += 3 + (run - 5); run = 1; } }
+        if (run >= 5) p += 3 + (run - 5);
+      }
+      for (let c = 0; c < size; c++) {
+        let run = 1;
+        for (let r = 1; r < size; r++) { if (m[r][c] === m[r - 1][c]) run++; else { if (run >= 5) p += 3 + (run - 5); run = 1; } }
+        if (run >= 5) p += 3 + (run - 5);
+      }
+      for (let r = 0; r < size - 1; r++) for (let c = 0; c < size - 1; c++) {
+        const v = m[r][c];
+        if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) p += 3;
+      }
+      return p;
+    };
+    const applyFmt = (m, mi) => {
+      const data5 = (0b01 << 3) | mi;
+      let d = data5 << 10;
+      const g = 0b10100110111;
+      for (let i = 14; i >= 10; i--) if ((d >> i) & 1) d ^= g << (i - 10);
+      const fmt = ((data5 << 10) | d) ^ 0b101010000010010;
+      for (let i = 0; i <= 5; i++) { m[8][i] = (fmt >> (14 - i)) & 1; m[i][8] = (fmt >> i) & 1; }
+      m[8][7] = (fmt >> 8) & 1; m[8][8] = (fmt >> 7) & 1; m[7][8] = (fmt >> 6) & 1;
+      for (let i = 0; i < 7; i++) m[size - 1 - i][8] = (fmt >> (14 - i)) & 1;
+      for (let i = 0; i <= 7; i++) m[8][size - 1 - i] = (fmt >> i) & 1;
+      if (ver >= 7) {
+        let v = ver << 12; const vg = 0b1111100100101;
+        for (let i = 17; i >= 12; i--) if ((v >> i) & 1) v ^= vg << (i - 12);
+        const vb = (ver << 12) | v;
+        for (let i = 0; i < 18; i++) {
+          const bit = (vb >> i) & 1;
+          m[Math.floor(i / 3)][size - 11 + (i % 3)] = bit;
+          m[size - 11 + (i % 3)][Math.floor(i / 3)] = bit;
+        }
+      }
+    };
+
+    let best = null, bestScore = Infinity;
+    for (let mi = 0; mi < 8; mi++) {
+      const m = grid.map((row, r) => row.map((v, c) => (!reserved[r][c] && maskFn[mi](r, c)) ? (v ^ 1) : v));
+      applyFmt(m, mi);
+      const s = penalty(m);
+      if (s < bestScore) { bestScore = s; best = m; }
+    }
+    return best;
+  }
+
+  function renderQR(url) {
+    const svg = document.getElementById('qrSvg');
+    const lbl = document.getElementById('qrUrlLabel');
+    lbl.textContent = url;
+    const mat = makeQRMatrix(url);
+    const n = mat.length;
+    svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
+    let rects = `<rect width="${n}" height="${n}" fill="#ffffff"/>`;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (mat[r][c]) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#070b16"/>`;
+      }
+    }
+    svg.innerHTML = rects;
+  }
+
+  const GH_PAGES_SCAN = 'https://fabjan4u.github.io/data-keychain/scan.html';
+  const urlParams = new URLSearchParams(window.location.search);
+  const rawRoom = (urlParams.get('room') || 'live').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'live';
+  const ntfyTopic = `fabjan4u_datakeychain_${rawRoom}`;
+  const defaultQrUrl = rawRoom === 'live' ? GH_PAGES_SCAN : `${GH_PAGES_SCAN}?room=${encodeURIComponent(rawRoom)}`;
+  const qrInput = document.getElementById('qrUrlInput');
+  qrInput.value = defaultQrUrl;
+  renderQR(defaultQrUrl);
+
+  document.getElementById('btnQrUpdate').addEventListener('click', () => {
+    const v = qrInput.value.trim();
+    if (v) renderQR(v);
+  });
+  qrInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { const v = qrInput.value.trim(); if (v) renderQR(v); }
+  });
+
+  // ── Live Scan & Data Counter (ntfy.sh PubSub + Classroom Manual Buttons) ──
+  const POINTS_PER_SCAN = 14;
+  let manualScans = 0;
+  const seenIds = new Set();
+  const deviceCounts = {};
+  let liveScans = 0;
+  let livePoints = 0;
+
+  const STORAGE_KEY = `dk_since_${rawRoom}`;
+  let sinceTs = Number(localStorage.getItem(STORAGE_KEY) || 0);
+  if (!sinceTs) {
+    sinceTs = Math.floor(Date.now() / 1000) - 60;
+    localStorage.setItem(STORAGE_KEY, String(sinceTs));
+  }
+
+  function updateScanUI() {
+    const totalScans = liveScans + manualScans;
+    const totalPoints = livePoints + (manualScans * POINTS_PER_SCAN);
+    document.getElementById('qrScanBadge').textContent = `${totalScans} ${totalScans === 1 ? 'leerling' : 'leerlingen'}`;
+    document.getElementById('cntScans').textContent = String(totalScans);
+    document.getElementById('cntTotalData').textContent = String(totalPoints);
+    const pct = Math.min(100, (totalPoints / 350) * 100);
+    document.getElementById('dataMeterBar').style.width = `${pct}%`;
+
+    const devParts = Object.entries(deviceCounts).map(([k, v]) => `${v}× ${k}`);
+    const summaryEl = document.getElementById('cntDeviceSummary');
+    if (devParts.length > 0) {
+      summaryEl.textContent = `Live toestellen: ${devParts.join(' · ')}`;
+      summaryEl.style.color = 'var(--lime)';
+    } else if (manualScans > 0) {
+      summaryEl.textContent = `${manualScans} scans × 14 datapunten = direct profielmateriaal`;
+      summaryEl.style.color = '#ffb3ba';
+    } else {
+      summaryEl.textContent = 'Wachtend op QR-scans (live verbonden) — of klik op +1';
+      summaryEl.style.color = 'var(--muted)';
+    }
+  }
+
+  function ingestNtfyLine(obj) {
+    if (!obj || obj.event !== 'message' || !obj.id || seenIds.has(obj.id)) return;
+    if (obj.time && obj.time < sinceTs) return;
+    seenIds.add(obj.id);
+    try {
+      const payload = JSON.parse(obj.message || '{}');
+      const dev = String(payload.d || 'Telefoon').slice(0, 32);
+      const pts = Math.max(1, Math.min(30, Number(payload.p) || POINTS_PER_SCAN));
+      liveScans += 1;
+      livePoints += pts;
+      deviceCounts[dev] = (deviceCounts[dev] || 0) + 1;
+      updateScanUI();
+    } catch (_) {}
+  }
+
+  function pollNtfy() {
+    fetch(`https://ntfy.sh/${ntfyTopic}/json?poll=1&since=${sinceTs}`)
+      .then(r => r.ok ? r.text() : '')
+      .then(txt => {
+        if (!txt) return;
+        txt.trim().split('\n').forEach(line => {
+          if (!line) return;
+          try { ingestNtfyLine(JSON.parse(line)); } catch (_) {}
+        });
+      })
+      .catch(() => {});
+  }
+
+  function startNtfyStream() {
+    pollNtfy();
+    try {
+      const es = new EventSource(`https://ntfy.sh/${ntfyTopic}/sse?since=${sinceTs}`);
+      es.onmessage = (e) => {
+        try { ingestNtfyLine(JSON.parse(e.data)); } catch (_) {}
+      };
+    } catch (_) {}
+    setInterval(pollNtfy, 4000);
+  }
+
+  document.querySelectorAll('[data-add-scan]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      manualScans += Number(btn.dataset.addScan);
+      updateScanUI();
+    });
+  });
+
+  function resetScans() {
+    manualScans = 0;
+    liveScans = 0;
+    livePoints = 0;
+    seenIds.clear();
+    Object.keys(deviceCounts).forEach(k => delete deviceCounts[k]);
+    sinceTs = Math.floor(Date.now() / 1000);
+    localStorage.setItem(STORAGE_KEY, String(sinceTs));
+    updateScanUI();
+  }
+  document.getElementById('btnScanReset').addEventListener('click', resetScans);
+  document.getElementById('btnScanReset2').addEventListener('click', resetScans);
+
+  startNtfyStream();
+  updateScanUI();
+
+  renderSlides();
+  }
+
+  document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('btnNext').addEventListener('click', () => goTo(current + 1));
+
+  phasePills.forEach(p => {
+    p.addEventListener('click', () => goTo(Number(p.dataset.goto)));
+  });
+
+  // Build Overview Thumbnails
+  slides.forEach((s, idx) => {
+    const h = s.querySelector('h1, h2')?.textContent.trim() || `Slide ${idx + 1}`;
+    const k = s.querySelector('.kicker')?.textContent.trim() || '';
+    const card = document.createElement('div');
+    card.className = 'thumb-card';
+    card.innerHTML = `<div class="thumb-num">SLIDE ${String(idx+1).padStart(2,'0')}</div><div class="thumb-title">${h}</div><div class="thumb-phase">${k}</div>`;
+    card.addEventListener('click', () => {
+      goTo(idx);
+      gridModal.classList.remove('open');
+    });
+    thumbGrid.appendChild(card);
+  });
+
+  document.getElementById('btnOverview').addEventListener('click', () => gridModal.classList.toggle('open'));
+  document.getElementById('btnNotes').addEventListener('click', () => notesDrawer.classList.toggle('open'));
+  document.getElementById('btnFullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); goTo(current + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current - 1); }
+    else if (e.key.toLowerCase() === 'n') notesDrawer.classList.toggle('open');
+    else if (e.key.toLowerCase() === 'g') gridModal.classList.toggle('open');
+    else if (e.key.toLowerCase() === 'f') document.getElementById('btnFullscreen').click();
+    else if (e.key === 'Escape') { gridModal.classList.remove('open'); notesDrawer.classList.remove('open'); }
+  });
+
+  // Slide 3: Cookie Poll & Banner
+  let poll = 0;
+  const pollEl = document.getElementById('pollCount');
+  document.getElementById('btnPollPlus').addEventListener('click', () => { poll++; pollEl.textContent = `${poll} ${poll === 1 ? 'leerling' : 'leerlingen'}`; });
+  document.getElementById('btnPollReset').addEventListener('click', () => { poll = 0; pollEl.textContent = '0 leerlingen'; });
+  document.getElementById('btnCookieYes').addEventListener('click', () => {
+    const fb = document.getElementById('cookieFeedback');
+    fb.style.display = 'block';
+    fb.innerHTML = '⚡ <strong>Bam!</strong> Binnen 0,2 seconden ben je gekoppeld aan 482 advertentiepartners.';
+  });
+  document.getElementById('btnCookieNo').addEventListener('click', () => {
+    const fb = document.getElementById('cookieFeedback');
+    fb.style.display = 'block';
+    fb.innerHTML = '😅 <strong>Doolhof!</strong> Precies daarom klikken de meesten maar gewoon op groen.';
+  });
+
+  // Slide 4: Live browser footprint
+  document.getElementById('btnLiveBrowser').addEventListener('click', () => {
+    const el = document.getElementById('liveDeviceInfo');
+    const os = navigator.platform || 'Onbekend';
+    const lang = navigator.language || 'nl';
+    const res = `${window.screen.width}×${window.screen.height}`;
+    const cores = navigator.hardwareConcurrency || '?';
+    el.textContent = `${os} · ${res} · ${lang} · ${cores} CPU-cores`;
+    el.style.color = 'var(--lime)';
+  });
+
+  // Slide 7: Interactive Keychain Previewer
+  const state = { num: 4, role: 'gamer', sym: '⚡', code: 'S-7' };
+  const roleNames = {
+    gamer: 'Gamer (Zeshoek)',
+    creator: 'Creator/TikTok (Ster)',
+    sport: 'Sport (Cirkel)',
+    muziek: 'Muziek (Driehoek)'
+  };
+
+  function renderKeychain() {
+    const svg = document.getElementById('liveKeychainSvg');
+    const summary = document.getElementById('decodeSummary');
+
+    // Role shape SVG centered around (145, 110)
+    let roleShape = '';
+    if (state.role === 'gamer') {
+      roleShape = `<polygon points="145,70 180,90 180,130 145,150 110,130 110,90" fill="#a3ff12" stroke="#d9ff8f" stroke-width="2.5"/>`;
+    } else if (state.role === 'creator') {
+      roleShape = `<polygon points="145,66 156,94 186,96 162,115 170,144 145,127 120,144 128,115 104,96 134,94" fill="#a3ff12" stroke="#d9ff8f" stroke-width="2"/>`;
+    } else if (state.role === 'sport') {
+      roleShape = `<circle cx="145" cy="110" r="36" fill="#a3ff12" stroke="#d9ff8f" stroke-width="2.5"/>`;
+    } else {
+      roleShape = `<polygon points="145,70 184,144 106,144" fill="#a3ff12" stroke="#d9ff8f" stroke-width="2.5"/>`;
+    }
+
+    // Number bars centered around x=215..310
+    let bars = '';
+    const count = state.num;
+    const totalW = 92;
+    const gap = 5;
+    const barW = Math.min(18, (totalW - (count - 1) * gap) / count);
+    const startX = 212;
+    for (let i = 0; i < count; i++) {
+      const h = 56;
+      const x = startX + i * (barW + gap);
+      bars += `<rect x="${x}" y="${110 - h/2}" width="${barW}" height="${h}" rx="3" fill="#00e5ff" stroke="#9ef4ff" stroke-width="1.5"/>`;
+    }
+
+    const safeCode = (state.code || '??').replace(/[<>&]/g, '');
+
+    svg.innerHTML = `
+      <rect x="20" y="54" width="420" height="122" rx="26" fill="#0c2138" stroke="#00e5ff" stroke-width="2.5"/>
+      <rect x="20" y="42" width="420" height="122" rx="26" fill="#163659" stroke="#00e5ff" stroke-width="3"/>
+      <circle cx="62" cy="103" r="16" fill="#070b16" stroke="#ff6b35" stroke-width="3"/>
+      <text x="62" y="138" text-anchor="middle" fill="#ffa07a" font-family="Noto Sans Mono, monospace" font-size="11">Ø 5mm</text>
+      ${roleShape}
+      ${bars}
+      <text x="368" y="96" text-anchor="middle" fill="#ff6b35" font-size="30">${state.sym}</text>
+      <text x="368" y="132" text-anchor="middle" fill="#f1f5f9" font-family="Noto Sans Mono, monospace" font-weight="800" font-size="22">${safeCode}</text>
+      <text x="230" y="200" text-anchor="middle" fill="#94a3b8" font-family="Noto Sans Mono, monospace" font-size="12">50 × 25 × 4 mm · Ctrl+G klaar</text>
+    `;
+
+    summary.innerHTML = `🔐 <strong>Alleen jij weet:</strong> ${roleNames[state.role]} · Getal <strong>${state.num}</strong> (${state.num} blokjes/mm) · Code <span style="color:var(--lime);">${state.sym} ${safeCode}</span>`;
+  }
+
+  document.querySelectorAll('#cfgNumRow .choice-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#cfgNumRow .choice-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.num = Number(btn.dataset.num);
+      renderKeychain();
+    });
+  });
+
+  document.querySelectorAll('#cfgRoleRow .choice-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#cfgRoleRow .choice-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.role = btn.dataset.role;
+      renderKeychain();
+    });
+  });
+
+  document.querySelectorAll('[data-sym]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-sym]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.sym = btn.dataset.sym;
+      renderKeychain();
+    });
+  });
+
+  document.getElementById('cfgCodeInput').addEventListener('input', (e) => {
+    state.code = e.target.value;
+    renderKeychain();
+  });
+
+  renderKeychain();
+
+  // Timers (HUD + Slide 11 20-min board timer)
+  let hudSeconds = 600;
+  let hudInterval = null;
+  const hudTimer = document.getElementById('hudTimer');
+  const hudTimerText = document.getElementById('hudTimerText');
+
+  function fmt(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  hudTimer.addEventListener('click', () => {
+    if (hudInterval) {
+      clearInterval(hudInterval); hudInterval = null;
+      hudTimer.classList.remove('running');
+    } else {
+      hudTimer.classList.add('running');
+      hudInterval = setInterval(() => {
+        if (hudSeconds > 0) hudSeconds--;
+        hudTimerText.textContent = fmt(hudSeconds);
+        hudTimer.classList.toggle('warning', hudSeconds <= 60);
+      }, 1000);
+    }
+  });
+
+  let boardSeconds = 1200;
+  let boardInterval = null;
+  const boardTimerEl = document.getElementById('boardTimer');
+
+  document.getElementById('btnBoardStart').addEventListener('click', () => {
+    if (boardInterval) {
+      clearInterval(boardInterval); boardInterval = null;
+    } else {
+      boardInterval = setInterval(() => {
+        if (boardSeconds > 0) boardSeconds--;
+        boardTimerEl.textContent = fmt(boardSeconds);
+        boardTimerEl.style.color = boardSeconds <= 120 ? 'var(--coral)' : 'var(--lime)';
+      }, 1000);
+    }
+  });
+  document.getElementById('btnBoardReset').addEventListener('click', () => {
+    clearInterval(boardInterval); boardInterval = null;
+    boardSeconds = 1200;
+    boardTimerEl.textContent = '20:00';
+    boardTimerEl.style.color = 'var(--lime)';
+  });
+
+  // ── Pure-JS ISO 18004 QR Generator (Byte-mode, Ver 1..8, ECC-L) ─────────────
+  function makeQRMatrix(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    const CAP = [0, 17, 32, 53, 78, 106, 134, 154, 192];
+    const DATA_CW = [0, 19, 34, 55, 80, 108, 136, 156, 194];
+    const EC_SPEC = [
+      null,
+      [[1, 19, 7]], [[1, 34, 10]], [[1, 55, 15]], [[1, 80, 20]],
+      [[1, 108, 26]], [[2, 68, 18]], [[2, 78, 20]], [[2, 97, 24]],
+    ];
+    let ver = 1;
+    while (ver <= 8 && bytes.length > CAP[ver]) ver++;
+    if (ver > 8) ver = 8;
+    const encBytes = bytes.slice(0, CAP[ver]);
+    const size = 17 + 4 * ver;
+    const grid = Array.from({ length: size }, () => Array(size).fill(0));
+    const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+    const setMod = (r, c, val, res = true) => {
+      if (r < 0 || r >= size || c < 0 || c >= size) return;
+      grid[r][c] = val ? 1 : 0;
+      if (res) reserved[r][c] = true;
+    };
+    const drawFinder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const rr = r0 + r, cc = c0 + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        const on = (r >= 0 && r <= 6 && c >= 0 && c <= 6) &&
+          (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+        setMod(rr, cc, on, true);
+      }
+    };
+    drawFinder(0, 0);
+    drawFinder(0, size - 7);
+    drawFinder(size - 7, 0);
+
+    const ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42]][ver];
+    for (const r of ALIGN) for (const c of ALIGN) {
+      if (reserved[r][c]) continue;
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+        setMod(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0), true);
+      }
+    }
+    for (let i = 8; i < size - 8; i++) { setMod(6, i, i % 2 === 0, true); setMod(i, 6, i % 2 === 0, true); }
+    setMod(4 * ver + 9, 8, 1, true);
+    for (let i = 0; i < 9; i++) if (i !== 6) { reserved[8][i] = true; reserved[i][8] = true; }
+    for (let i = 0; i < 8; i++) { reserved[8][size - 1 - i] = true; reserved[size - 1 - i][8] = true; }
+    if (ver >= 7) {
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) {
+        reserved[r][size - 11 + c] = true; reserved[size - 11 + c][r] = true;
+      }
+    }
+
+    const bits = [];
+    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    pushBits(0b0100, 4);
+    pushBits(encBytes.length, 8);
+    for (const b of encBytes) pushBits(b, 8);
+    const totalDataBits = DATA_CW[ver] * 8;
+    const term = Math.min(4, totalDataBits - bits.length);
+    for (let i = 0; i < term; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const padBytes = [0xec, 0x11];
+    for (let pi = 0; bits.length < totalDataBits; pi++) pushBits(padBytes[pi % 2], 8);
+
+    const dataBytes = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let v = 0;
+      for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+      dataBytes.push(v);
+    }
+
+    const EXP = new Array(512), LOG = new Array(256);
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      EXP[i] = x; LOG[x] = i;
+      x <<= 1; if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+    const rsGen = (deg) => {
+      let p = [1];
+      for (let i = 0; i < deg; i++) {
+        const n = new Array(p.length + 1).fill(0);
+        for (let j = 0; j < p.length; j++) { n[j] ^= p[j]; n[j + 1] ^= gfMul(p[j], EXP[i]); }
+        p = n;
+      }
+      return p;
+    };
+    const rsEnc = (data, ecLen) => {
+      const gen = rsGen(ecLen), res = data.concat(new Array(ecLen).fill(0));
+      for (let i = 0; i < data.length; i++) if (res[i] !== 0) {
+        const c = res[i];
+        for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], c);
+      }
+      return res.slice(data.length);
+    };
+
+    const dataBlocks = [], ecBlocks = [];
+    let offset = 0;
+    for (const [count, dLen, ecLen] of EC_SPEC[ver]) {
+      for (let b = 0; b < count; b++) {
+        const blk = dataBytes.slice(offset, offset + dLen);
+        offset += dLen;
+        dataBlocks.push(blk);
+        ecBlocks.push(rsEnc(blk, ecLen));
+      }
+    }
+    const finalBytes = [];
+    const maxD = Math.max(...dataBlocks.map(b => b.length));
+    for (let i = 0; i < maxD; i++) for (const b of dataBlocks) if (i < b.length) finalBytes.push(b[i]);
+    const maxE = Math.max(...ecBlocks.map(b => b.length));
+    for (let i = 0; i < maxE; i++) for (const b of ecBlocks) if (i < b.length) finalBytes.push(b[i]);
+
+    const finalBits = [];
+    for (const b of finalBytes) for (let i = 7; i >= 0; i--) finalBits.push((b >> i) & 1);
+    const rem = ver >= 2 && ver <= 6 ? 7 : 0;
+    for (let i = 0; i < rem; i++) finalBits.push(0);
+
+    let bi = 0, up = true;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (let i = 0; i < size; i++) {
+        const r = up ? size - 1 - i : i;
+        for (let dc = 0; dc < 2; dc++) {
+          const c = col - dc;
+          if (!reserved[r][c]) grid[r][c] = bi < finalBits.length ? finalBits[bi++] : 0;
+        }
+      }
+      up = !up;
+    }
+
+    const maskFn = [
+      (r, c) => (r + c) % 2 === 0, (r, c) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
+      (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => ((r * c) % 2 + (r * c) % 3) === 0,
+      (r, c) => (((r * c) % 2 + (r * c) % 3) % 2) === 0, (r, c) => (((r + c) % 2 + (r * c) % 3) % 2) === 0,
+    ];
+    const penalty = (m) => {
+      let p = 0;
+      for (let r = 0; r < size; r++) {
+        let run = 1;
+        for (let c = 1; c < size; c++) { if (m[r][c] === m[r][c - 1]) run++; else { if (run >= 5) p += 3 + (run - 5); run = 1; } }
+        if (run >= 5) p += 3 + (run - 5);
+      }
+      for (let c = 0; c < size; c++) {
+        let run = 1;
+        for (let r = 1; r < size; r++) { if (m[r][c] === m[r - 1][c]) run++; else { if (run >= 5) p += 3 + (run - 5); run = 1; } }
+        if (run >= 5) p += 3 + (run - 5);
+      }
+      for (let r = 0; r < size - 1; r++) for (let c = 0; c < size - 1; c++) {
+        const v = m[r][c];
+        if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) p += 3;
+      }
+      return p;
+    };
+    const applyFmt = (m, mi) => {
+      const data5 = (0b01 << 3) | mi;
+      let d = data5 << 10;
+      const g = 0b10100110111;
+      for (let i = 14; i >= 10; i--) if ((d >> i) & 1) d ^= g << (i - 10);
+      const fmt = ((data5 << 10) | d) ^ 0b101010000010010;
+      for (let i = 0; i <= 5; i++) { m[8][i] = (fmt >> (14 - i)) & 1; m[i][8] = (fmt >> i) & 1; }
+      m[8][7] = (fmt >> 8) & 1; m[8][8] = (fmt >> 7) & 1; m[7][8] = (fmt >> 6) & 1;
+      for (let i = 0; i < 7; i++) m[size - 1 - i][8] = (fmt >> (14 - i)) & 1;
+      for (let i = 0; i <= 7; i++) m[8][size - 1 - i] = (fmt >> i) & 1;
+      if (ver >= 7) {
+        let v = ver << 12; const vg = 0b1111100100101;
+        for (let i = 17; i >= 12; i--) if ((v >> i) & 1) v ^= vg << (i - 12);
+        const vb = (ver << 12) | v;
+        for (let i = 0; i < 18; i++) {
+          const bit = (vb >> i) & 1;
+          m[Math.floor(i / 3)][size - 11 + (i % 3)] = bit;
+          m[size - 11 + (i % 3)][Math.floor(i / 3)] = bit;
+        }
+      }
+    };
+
+    let best = null, bestScore = Infinity;
+    for (let mi = 0; mi < 8; mi++) {
+      const m = grid.map((row, r) => row.map((v, c) => (!reserved[r][c] && maskFn[mi](r, c)) ? (v ^ 1) : v));
+      applyFmt(m, mi);
+      const s = penalty(m);
+      if (s < bestScore) { bestScore = s; best = m; }
+    }
+    return best;
+  }
+
+  function renderQR(url) {
+    const svg = document.getElementById('qrSvg');
+    const lbl = document.getElementById('qrUrlLabel');
+    lbl.textContent = url;
+    const mat = makeQRMatrix(url);
+    const n = mat.length;
+    svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
+    let rects = `<rect width="${n}" height="${n}" fill="#ffffff"/>`;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (mat[r][c]) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#070b16"/>`;
+      }
+    }
+    svg.innerHTML = rects;
+  }
+
+  const GH_PAGES_SCAN = 'https://fabjan4u.github.io/data-keychain/scan.html';
+  const urlParams = new URLSearchParams(window.location.search);
+  const rawRoom = (urlParams.get('room') || 'live').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'live';
+  const ntfyTopic = `fabjan4u_datakeychain_${rawRoom}`;
+  const defaultQrUrl = rawRoom === 'live' ? GH_PAGES_SCAN : `${GH_PAGES_SCAN}?room=${encodeURIComponent(rawRoom)}`;
+  const qrInput = document.getElementById('qrUrlInput');
+  qrInput.value = defaultQrUrl;
+  renderQR(defaultQrUrl);
+
+  document.getElementById('btnQrUpdate').addEventListener('click', () => {
+    const v = qrInput.value.trim();
+    if (v) renderQR(v);
+  });
+  qrInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { const v = qrInput.value.trim(); if (v) renderQR(v); }
+  });
+
+  // ── Live Scan & Data Counter (ntfy.sh PubSub + Classroom Manual Buttons) ──
+  const POINTS_PER_SCAN = 14;
+  let manualScans = 0;
+  const seenIds = new Set();
+  const deviceCounts = {};
+  let liveScans = 0;
+  let livePoints = 0;
+
+  const STORAGE_KEY = `dk_since_${rawRoom}`;
+  let sinceTs = Number(localStorage.getItem(STORAGE_KEY) || 0);
+  if (!sinceTs) {
+    sinceTs = Math.floor(Date.now() / 1000) - 60;
+    localStorage.setItem(STORAGE_KEY, String(sinceTs));
+  }
+
+  function updateScanUI() {
+    const totalScans = liveScans + manualScans;
+    const totalPoints = livePoints + (manualScans * POINTS_PER_SCAN);
+    document.getElementById('qrScanBadge').textContent = `${totalScans} ${totalScans === 1 ? 'leerling' : 'leerlingen'}`;
+    document.getElementById('cntScans').textContent = String(totalScans);
+    document.getElementById('cntTotalData').textContent = String(totalPoints);
+    const pct = Math.min(100, (totalPoints / 350) * 100);
+    document.getElementById('dataMeterBar').style.width = `${pct}%`;
+
+    const devParts = Object.entries(deviceCounts).map(([k, v]) => `${v}× ${k}`);
+    const summaryEl = document.getElementById('cntDeviceSummary');
+    if (devParts.length > 0) {
+      summaryEl.textContent = `Live toestellen: ${devParts.join(' · ')}`;
+      summaryEl.style.color = 'var(--lime)';
+    } else if (manualScans > 0) {
+      summaryEl.textContent = `${manualScans} scans × 14 datapunten = direct profielmateriaal`;
+      summaryEl.style.color = '#ffb3ba';
+    } else {
+      summaryEl.textContent = 'Wachtend op QR-scans (live verbonden) — of klik op +1';
+      summaryEl.style.color = 'var(--muted)';
+    }
+  }
+
+  function ingestNtfyLine(obj) {
+    if (!obj || obj.event !== 'message' || !obj.id || seenIds.has(obj.id)) return;
+    if (obj.time && obj.time < sinceTs) return;
+    seenIds.add(obj.id);
+    try {
+      const payload = JSON.parse(obj.message || '{}');
+      const dev = String(payload.d || 'Telefoon').slice(0, 32);
+      const pts = Math.max(1, Math.min(30, Number(payload.p) || POINTS_PER_SCAN));
+      liveScans += 1;
+      livePoints += pts;
+      deviceCounts[dev] = (deviceCounts[dev] || 0) + 1;
+      updateScanUI();
+    } catch (_) {}
+  }
+
+  function pollNtfy() {
+    fetch(`https://ntfy.sh/${ntfyTopic}/json?poll=1&since=${sinceTs}`)
+      .then(r => r.ok ? r.text() : '')
+      .then(txt => {
+        if (!txt) return;
+        txt.trim().split('\n').forEach(line => {
+          if (!line) return;
+          try { ingestNtfyLine(JSON.parse(line)); } catch (_) {}
+        });
+      })
+      .catch(() => {});
+  }
+
+  function startNtfyStream() {
+    pollNtfy();
+    try {
+      const es = new EventSource(`https://ntfy.sh/${ntfyTopic}/sse?since=${sinceTs}`);
+      es.onmessage = (e) => {
+        try { ingestNtfyLine(JSON.parse(e.data)); } catch (_) {}
+      };
+    } catch (_) {}
+    setInterval(pollNtfy, 4000);
+  }
+
+  document.querySelectorAll('[data-add-scan]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      manualScans += Number(btn.dataset.addScan);
+      updateScanUI();
+    });
+  });
+
+  function resetScans() {
+    manualScans = 0;
+    liveScans = 0;
+    livePoints = 0;
+    seenIds.clear();
+    Object.keys(deviceCounts).forEach(k => delete deviceCounts[k]);
+    sinceTs = Math.floor(Date.now() / 1000);
+    localStorage.setItem(STORAGE_KEY, String(sinceTs));
+    updateScanUI();
+  }
+  document.getElementById('btnScanReset').addEventListener('click', resetScans);
+  document.getElementById('btnScanReset2').addEventListener('click', resetScans);
+
+  startNtfyStream();
+  updateScanUI();
+
+  renderSlides();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Les Starten — Data-Keychain Check-in</title>
+<style>
+  :root {
+    --bg: #070b16;
+    --card: #0f172a;
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #00e5ff;
+    --lime: #a3ff12;
+    --red: #ff4757;
+    --coral: #ff6b35;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top, #0f1d38, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px 16px 36px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+  .pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 229, 255, 0.14);
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    color: var(--cyan);
+    margin-bottom: 10px;
+  }
+  .pill.red {
+    background: rgba(255, 71, 87, 0.16);
+    border-color: rgba(255, 71, 87, 0.45);
+    color: #ff8b95;
+  }
+  h1 { font-size: 24px; line-height: 1.2; margin-bottom: 8px; }
+  p { font-size: 15px; line-height: 1.45; color: #cbd5e1; }
+  .btn-start {
+    width: 100%;
+    margin-top: 16px;
+    padding: 15px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(90deg, var(--lime), #2ed573);
+    color: #071019;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 0 26px rgba(163, 255, 18, 0.3);
+  }
+  .counter-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #070b16;
+    border: 1px solid rgba(255, 71, 87, 0.45);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 12px 0;
+  }
+  .counter-num {
+    font-family: ui-monospace, monospace;
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--red);
+    line-height: 1;
+  }
+  .data-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .data-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .data-key { color: var(--muted); font-weight: 600; }
+  .data-val { color: var(--cyan); font-family: ui-monospace, monospace; font-weight: 700; text-align: right; word-break: break-word; }
+  .hidden { display: none; }
+  .lesson-note {
+    background: rgba(0, 229, 255, 0.09);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Stap 1: Lokaas -->
+  <div class="card" id="stepBait">
+    <span class="pill">Check-in · Workshop</span>
+    <h1>Welkom bij de les! 👋</h1>
+    <p>Tik op de groene knop hieronder om in te checken en de workshop te starten.</p>
+    <button class="btn-start" id="btnStart">▶ Start de les</button>
+    <p style="font-size:11px; color:#64748b; margin-top:10px; text-align:center;">
+      Door te klikken ga je akkoord met standaard sessiecookies en apparaatherkenning.
+    </p>
+  </div>
+
+  <!-- Stap 2: De Privacy-Onthulling -->
+  <div class="card hidden" id="stepReveal" style="border-color:rgba(255,71,87,0.5);">
+    <span class="pill red">🚨 Privacy-Check · Live Demo</span>
+    <h1>Boem! Zó makkelijk ging dat...</h1>
+    <p>Je hebt net zonder nadenken een QR-code gescand (en geklikt). Kijk wat een website in <strong>&lt; 1 seconde</strong> al van jouw telefoon weet:</p>
+
+    <div class="counter-box">
+      <div>
+        <div style="font-size:12px; color:#ffb3ba; font-weight:700; text-transform:uppercase;">Direct gelekte datapunten</div>
+        <div style="font-size:12px; color:var(--muted);">Zonder dat je naam of wachtwoord typte</div>
+      </div>
+      <div class="counter-num" id="leakCount">0</div>
+    </div>
+
+    <div class="data-list" id="dataList"></div>
+
+    <div class="lesson-note">
+      🔐 <strong>Kijk nu naar het digibord!</strong><br>
+      Precies daarom maken we vandaag géén sleutelhanger met je naam, maar een <strong>Gecodeerde Data-Keychain</strong> die alleen jij kunt ontsleutelen.
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const ua = navigator.userAgent || '';
+  let deviceType = 'Desktop / Laptop';
+  if (/iPhone/i.test(ua)) deviceType = 'iPhone (iOS)';
+  else if (/iPad/i.test(ua)) deviceType = 'iPad (iPadOS)';
+  else if (/Android/i.test(ua)) deviceType = 'Android-telefoon';
+  else if (/Windows/i.test(ua)) deviceType = 'Windows PC';
+  else if (/Mac/i.test(ua)) deviceType = 'Mac';
+
+  let browser = 'Browser';
+  if (/Edg/i.test(ua)) browser = 'Microsoft Edge';
+  else if (/CriOS|Chrome/i.test(ua)) browser = 'Chrome';
+  else if (/Safari/i.test(ua)) browser = 'Safari';
+  else if (/Firefox/i.test(ua)) browser = 'Firefox';
+
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Amsterdam';
+  const net = navigator.connection ? `${navigator.connection.effectiveType || 'wifi/4g'}` : 'Actief netwerk';
+  const mem = navigator.deviceMemory ? `${navigator.deviceMemory} GB RAM` : 'Niet vrijgegeven';
+  const now = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  const points = [
+    ['QR-Campagne / Bron', 'Les-opener (lokaal)'],
+    ['Exacte scantijd', now],
+    ['Apparaat & OS', deviceType],
+    ['Browser', browser],
+    ['Schermresolutie', `${screen.width} × ${screen.height} px`],
+    ['Pixeldichtheid', `${window.devicePixelRatio || 1}× Retina/DPR`],
+    ['Venstergrootte', `${window.innerWidth} × ${window.innerHeight} px`],
+    ['Taalinstelling', navigator.language || 'nl-NL'],
+    ['Tijdzone / Regio', tz],
+    ['CPU-cores', `${navigator.hardwareConcurrency || '?'} cores`],
+    ['Werkgeheugen (est.)', mem],
+    ['Touchscreen', navigator.maxTouchPoints > 0 ? `Ja (${navigator.maxTouchPoints} punten)` : 'Nee'],
+    ['Netwerkverbinding', net],
+    ['Cookies ingeschakeld', navigator.cookieEnabled ? 'Ja (tracking mogelijk)' : 'Nee'],
+  ];
+
+  const params = new URLSearchParams(window.location.search);
+  const rawRoom = (params.get('room') || 'live').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'live';
+  const ntfyTopic = `fabjan4u_datakeychain_${rawRoom}`;
+
+  let reported = false;
+  function reportScan() {
+    if (reported) return;
+    reported = true;
+    // Alleen geanonimiseerde teller + toestelcategorie voor het digibord
+    try {
+      fetch(`https://ntfy.sh/${ntfyTopic}`, {
+        method: 'POST',
+        body: JSON.stringify({ d: deviceType, p: points.length })
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  // Tel direct zodra de QR-pagina wordt geopend
+  reportScan();
+
+  document.getElementById('btnStart').addEventListener('click', () => {
+    reportScan();
+    document.getElementById('stepBait').classList.add('hidden');
+    document.getElementById('stepReveal').classList.remove('hidden');
+
+    const list = document.getElementById('dataList');
+    const counter = document.getElementById('leakCount');
+    list.innerHTML = '';
+
+    let i = 0;
+    const timer = setInterval(() => {
+      if (i >= points.length) { clearInterval(timer); return; }
+      const [k, v] = points[i];
+      const row = document.createElement('div');
+      row.className = 'data-row';
+      row.innerHTML = `<span class="data-key">${k}</span><span class="data-val">${v}</span>`;
+      list.appendChild(row);
+      i++;
+      counter.textContent = String(i);
+    }, 85);
+  });
+})();
+</script>
+</body>
+</html>
