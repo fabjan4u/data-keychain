@@ -724,7 +724,7 @@
         <div style="display:flex; flex-direction:column; gap:16px;">
           <div class="card" style="padding:22px 24px;">
             <span class="badge-corner badge-cyan">Opdracht 0 · Nu doen</span>
-            <h3 style="font-size:26px;">1. Open je camera &amp; scan</h3>
+            <h3 style="font-size:26px;">Open je camera &amp; scan</h3>
             <p class="lead" style="font-size:18px;">
               Richt je camera op de QR-code en tik op <strong>“Start de les”</strong> zodat we weten wie er binnen is.
             </p>
@@ -751,8 +751,8 @@
       </div>
 
       <div class="callout-bar">
-        <span>👀 <strong>Docent-tip:</strong> Laat iedereen rustig scannen — op de volgende slide klapt de val dicht!</span>
-        <span style="color:var(--lime); font-family:var(--font-mono); font-size:14px;">Volgende slide: De Onthulling →</span>
+        <span>✅ <strong>Check-in:</strong> Scan de QR-code en tik op <strong>“Start de les”</strong> — zodra iedereen binnen is gaan we van start!</span>
+        <span style="color:var(--cyan); font-family:var(--font-mono); font-size:14px;">Volgende slide →</span>
       </div>
     </section>
 
@@ -1005,13 +1005,13 @@
     </section>
 
     <!-- SLIDE 6: FASE 2 INTRO (WERKBLAD) -->
-    <section class="slide" data-phase="2" data-notes="Deel nu de half-A4 werkbladen uit. Laat de laptops nog 8 minuten dicht! Eerst ontwerpen op papier voorkomt dat ze direct doelloos gaan klikken in Tinkercad.">
+    <section class="slide" data-phase="2" data-notes="Deel nu de A4-werkbladen uit. Laat de laptops nog 8 minuten dicht! Eerst ontwerpen op papier voorkomt dat ze direct doelloos gaan klikken in Tinkercad.">
       <div class="slide-header">
         <span class="kicker lime">Fase 2 · Jouw Data-Profiel Coderen</span>
         <span class="time-tag">10:00 – 18:00 (8 min) | Op papier (Werkblad)</span>
       </div>
       <h2>Eerst op papier: <span style="color:var(--lime);">3 vragen ➔ 3 codes</span></h2>
-      <p class="lead">Voordat je een scherm aanraakt, vul je het <strong>half A4-werkblad</strong> in. Zo bedenk je een strakke code die klopt én veilig is.</p>
+      <p class="lead">Voordat je een scherm aanraakt, vul je het <strong>A4-werkblad</strong> in. Zo bedenk je een strakke code die klopt én veilig is.</p>
 
       <div class="grid-3">
         <div class="card good">
@@ -1113,10 +1113,10 @@
     </section>
 
     <!-- SLIDE 8: VOORBEELD VAN WERKBLAD NAAR 3D -->
-    <section class="slide" data-phase="2" data-notes="Laat dit concrete voorbeeld zien zodat iedere leerling snapt hoe het ingevulde half-A4 werkblad straks letterlijk op het werkvlak in Tinkercad komt te liggen.">
+    <section class="slide" data-phase="2" data-notes="Laat dit concrete voorbeeld zien zodat iedere leerling snapt hoe het ingevulde A4-werkblad straks letterlijk op het werkvlak in Tinkercad komt te liggen.">
       <div class="slide-header">
         <span class="kicker lime">Fase 2 · Voorbeeld</span>
-        <span class="time-tag">Van half A4'tje naar 3D-ontwerp</span>
+        <span class="time-tag">Van werkblad naar 3D-ontwerp</span>
       </div>
       <h2>Zo vertaal je jouw antwoorden</h2>
 
@@ -1431,327 +1431,7 @@
 
   function goTo(idx) {
     current = Math.max(0, Math.min(slides.length - 1, idx));
-    // ── Pure-JS ISO 18004 QR Generator (Byte-mode, Ver 1..8, ECC-L) ─────────────
-  function makeQRMatrix(text) {
-    const bytes = Array.from(new TextEncoder().encode(text));
-    const CAP = [0, 17, 32, 53, 78, 106, 134, 154, 192];
-    const DATA_CW = [0, 19, 34, 55, 80, 108, 136, 156, 194];
-    const EC_SPEC = [
-      null,
-      [[1, 19, 7]], [[1, 34, 10]], [[1, 55, 15]], [[1, 80, 20]],
-      [[1, 108, 26]], [[2, 68, 18]], [[2, 78, 20]], [[2, 97, 24]],
-    ];
-    let ver = 1;
-    while (ver <= 8 && bytes.length > CAP[ver]) ver++;
-    if (ver > 8) ver = 8;
-    const encBytes = bytes.slice(0, CAP[ver]);
-    const size = 17 + 4 * ver;
-    const grid = Array.from({ length: size }, () => Array(size).fill(0));
-    const reserved = Array.from({ length: size }, () => Array(size).fill(false));
-
-    const setMod = (r, c, val, res = true) => {
-      if (r < 0 || r >= size || c < 0 || c >= size) return;
-      grid[r][c] = val ? 1 : 0;
-      if (res) reserved[r][c] = true;
-    };
-    const drawFinder = (r0, c0) => {
-      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
-        const rr = r0 + r, cc = c0 + c;
-        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-        const on = (r >= 0 && r <= 6 && c >= 0 && c <= 6) &&
-          (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
-        setMod(rr, cc, on, true);
-      }
-    };
-    drawFinder(0, 0);
-    drawFinder(0, size - 7);
-    drawFinder(size - 7, 0);
-
-    const ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42]][ver];
-    for (const r of ALIGN) for (const c of ALIGN) {
-      if (reserved[r][c]) continue;
-      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
-        setMod(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0), true);
-      }
-    }
-    for (let i = 8; i < size - 8; i++) { setMod(6, i, i % 2 === 0, true); setMod(i, 6, i % 2 === 0, true); }
-    setMod(4 * ver + 9, 8, 1, true);
-    for (let i = 0; i < 9; i++) if (i !== 6) { reserved[8][i] = true; reserved[i][8] = true; }
-    for (let i = 0; i < 8; i++) { reserved[8][size - 1 - i] = true; reserved[size - 1 - i][8] = true; }
-    if (ver >= 7) {
-      for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) {
-        reserved[r][size - 11 + c] = true; reserved[size - 11 + c][r] = true;
-      }
-    }
-
-    const bits = [];
-    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
-    pushBits(0b0100, 4);
-    pushBits(encBytes.length, 8);
-    for (const b of encBytes) pushBits(b, 8);
-    const totalDataBits = DATA_CW[ver] * 8;
-    const term = Math.min(4, totalDataBits - bits.length);
-    for (let i = 0; i < term; i++) bits.push(0);
-    while (bits.length % 8 !== 0) bits.push(0);
-    const padBytes = [0xec, 0x11];
-    for (let pi = 0; bits.length < totalDataBits; pi++) pushBits(padBytes[pi % 2], 8);
-
-    const dataBytes = [];
-    for (let i = 0; i < bits.length; i += 8) {
-      let v = 0;
-      for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
-      dataBytes.push(v);
-    }
-
-    const EXP = new Array(512), LOG = new Array(256);
-    let x = 1;
-    for (let i = 0; i < 255; i++) {
-      EXP[i] = x; LOG[x] = i;
-      x <<= 1; if (x & 0x100) x ^= 0x11d;
-    }
-    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
-    const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
-    const rsGen = (deg) => {
-      let p = [1];
-      for (let i = 0; i < deg; i++) {
-        const n = new Array(p.length + 1).fill(0);
-        for (let j = 0; j < p.length; j++) { n[j] ^= p[j]; n[j + 1] ^= gfMul(p[j], EXP[i]); }
-        p = n;
-      }
-      return p;
-    };
-    const rsEnc = (data, ecLen) => {
-      const gen = rsGen(ecLen), res = data.concat(new Array(ecLen).fill(0));
-      for (let i = 0; i < data.length; i++) if (res[i] !== 0) {
-        const c = res[i];
-        for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], c);
-      }
-      return res.slice(data.length);
-    };
-
-    const dataBlocks = [], ecBlocks = [];
-    let offset = 0;
-    for (const [count, dLen, ecLen] of EC_SPEC[ver]) {
-      for (let b = 0; b < count; b++) {
-        const blk = dataBytes.slice(offset, offset + dLen);
-        offset += dLen;
-        dataBlocks.push(blk);
-        ecBlocks.push(rsEnc(blk, ecLen));
-      }
-    }
-    const finalBytes = [];
-    const maxD = Math.max(...dataBlocks.map(b => b.length));
-    for (let i = 0; i < maxD; i++) for (const b of dataBlocks) if (i < b.length) finalBytes.push(b[i]);
-    const maxE = Math.max(...ecBlocks.map(b => b.length));
-    for (let i = 0; i < maxE; i++) for (const b of ecBlocks) if (i < b.length) finalBytes.push(b[i]);
-
-    const finalBits = [];
-    for (const b of finalBytes) for (let i = 7; i >= 0; i--) finalBits.push((b >> i) & 1);
-    const rem = ver >= 2 && ver <= 6 ? 7 : 0;
-    for (let i = 0; i < rem; i++) finalBits.push(0);
-
-    let bi = 0, up = true;
-    for (let col = size - 1; col > 0; col -= 2) {
-      if (col === 6) col--;
-      for (let i = 0; i < size; i++) {
-        const r = up ? size - 1 - i : i;
-        for (let dc = 0; dc < 2; dc++) {
-          const c = col - dc;
-          if (!reserved[r][c]) grid[r][c] = bi < finalBits.length ? finalBits[bi++] : 0;
-        }
-      }
-      up = !up;
-    }
-
-    const maskFn = [
-      (r, c) => (r + c) % 2 === 0, (r, c) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
-      (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => ((r * c) % 2 + (r * c) % 3) === 0,
-      (r, c) => (((r * c) % 2 + (r * c) % 3) % 2) === 0, (r, c) => (((r + c) % 2 + (r * c) % 3) % 2) === 0,
-    ];
-    const penalty = (m) => {
-      let p = 0;
-      for (let r = 0; r < size; r++) {
-        let run = 1;
-        for (let c = 1; c < size; c++) { if (m[r][c] === m[r][c - 1]) run++; else { if (run >= 5) p += 3 + (run - 5); run = 1; } }
-        if (run >= 5) p += 3 + (run - 5);
-      }
-      for (let c = 0; c < size; c++) {
-        let run = 1;
-        for (let r = 1; r < size; r++) { if (m[r][c] === m[r - 1][c]) run++; else { if (run >= 5) p += 3 + (run - 5); run = 1; } }
-        if (run >= 5) p += 3 + (run - 5);
-      }
-      for (let r = 0; r < size - 1; r++) for (let c = 0; c < size - 1; c++) {
-        const v = m[r][c];
-        if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) p += 3;
-      }
-      return p;
-    };
-    const applyFmt = (m, mi) => {
-      const data5 = (0b01 << 3) | mi;
-      let d = data5 << 10;
-      const g = 0b10100110111;
-      for (let i = 14; i >= 10; i--) if ((d >> i) & 1) d ^= g << (i - 10);
-      const fmt = ((data5 << 10) | d) ^ 0b101010000010010;
-      for (let i = 0; i <= 5; i++) { m[8][i] = (fmt >> (14 - i)) & 1; m[i][8] = (fmt >> i) & 1; }
-      m[8][7] = (fmt >> 8) & 1; m[8][8] = (fmt >> 7) & 1; m[7][8] = (fmt >> 6) & 1;
-      for (let i = 0; i < 7; i++) m[size - 1 - i][8] = (fmt >> (14 - i)) & 1;
-      for (let i = 0; i <= 7; i++) m[8][size - 1 - i] = (fmt >> i) & 1;
-      if (ver >= 7) {
-        let v = ver << 12; const vg = 0b1111100100101;
-        for (let i = 17; i >= 12; i--) if ((v >> i) & 1) v ^= vg << (i - 12);
-        const vb = (ver << 12) | v;
-        for (let i = 0; i < 18; i++) {
-          const bit = (vb >> i) & 1;
-          m[Math.floor(i / 3)][size - 11 + (i % 3)] = bit;
-          m[size - 11 + (i % 3)][Math.floor(i / 3)] = bit;
-        }
-      }
-    };
-
-    let best = null, bestScore = Infinity;
-    for (let mi = 0; mi < 8; mi++) {
-      const m = grid.map((row, r) => row.map((v, c) => (!reserved[r][c] && maskFn[mi](r, c)) ? (v ^ 1) : v));
-      applyFmt(m, mi);
-      const s = penalty(m);
-      if (s < bestScore) { bestScore = s; best = m; }
-    }
-    return best;
-  }
-
-  function renderQR(url) {
-    const svg = document.getElementById('qrSvg');
-    const lbl = document.getElementById('qrUrlLabel');
-    lbl.textContent = url;
-    const mat = makeQRMatrix(url);
-    const n = mat.length;
-    svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-    let rects = `<rect width="${n}" height="${n}" fill="#ffffff"/>`;
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        if (mat[r][c]) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#070b16"/>`;
-      }
-    }
-    svg.innerHTML = rects;
-  }
-
-  const GH_PAGES_SCAN = 'https://fabjan4u.github.io/data-keychain/scan.html';
-  const urlParams = new URLSearchParams(window.location.search);
-  const rawRoom = (urlParams.get('room') || 'live').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'live';
-  const ntfyTopic = `fabjan4u_datakeychain_${rawRoom}`;
-  const defaultQrUrl = rawRoom === 'live' ? GH_PAGES_SCAN : `${GH_PAGES_SCAN}?room=${encodeURIComponent(rawRoom)}`;
-  const qrInput = document.getElementById('qrUrlInput');
-  qrInput.value = defaultQrUrl;
-  renderQR(defaultQrUrl);
-
-  document.getElementById('btnQrUpdate').addEventListener('click', () => {
-    const v = qrInput.value.trim();
-    if (v) renderQR(v);
-  });
-  qrInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { const v = qrInput.value.trim(); if (v) renderQR(v); }
-  });
-
-  // ── Live Scan & Data Counter (ntfy.sh PubSub + Classroom Manual Buttons) ──
-  const POINTS_PER_SCAN = 14;
-  let manualScans = 0;
-  const seenIds = new Set();
-  const deviceCounts = {};
-  let liveScans = 0;
-  let livePoints = 0;
-
-  const STORAGE_KEY = `dk_since_${rawRoom}`;
-  let sinceTs = Number(localStorage.getItem(STORAGE_KEY) || 0);
-  if (!sinceTs) {
-    sinceTs = Math.floor(Date.now() / 1000) - 60;
-    localStorage.setItem(STORAGE_KEY, String(sinceTs));
-  }
-
-  function updateScanUI() {
-    const totalScans = liveScans + manualScans;
-    const totalPoints = livePoints + (manualScans * POINTS_PER_SCAN);
-    document.getElementById('qrScanBadge').textContent = `${totalScans} ${totalScans === 1 ? 'leerling' : 'leerlingen'}`;
-    document.getElementById('cntScans').textContent = String(totalScans);
-    document.getElementById('cntTotalData').textContent = String(totalPoints);
-    const pct = Math.min(100, (totalPoints / 350) * 100);
-    document.getElementById('dataMeterBar').style.width = `${pct}%`;
-
-    const devParts = Object.entries(deviceCounts).map(([k, v]) => `${v}× ${k}`);
-    const summaryEl = document.getElementById('cntDeviceSummary');
-    if (devParts.length > 0) {
-      summaryEl.textContent = `Live toestellen: ${devParts.join(' · ')}`;
-      summaryEl.style.color = 'var(--lime)';
-    } else if (manualScans > 0) {
-      summaryEl.textContent = `${manualScans} scans × 14 datapunten = direct profielmateriaal`;
-      summaryEl.style.color = '#ffb3ba';
-    } else {
-      summaryEl.textContent = 'Wachtend op QR-scans (live verbonden) — of klik op +1';
-      summaryEl.style.color = 'var(--muted)';
-    }
-  }
-
-  function ingestNtfyLine(obj) {
-    if (!obj || obj.event !== 'message' || !obj.id || seenIds.has(obj.id)) return;
-    if (obj.time && obj.time < sinceTs) return;
-    seenIds.add(obj.id);
-    try {
-      const payload = JSON.parse(obj.message || '{}');
-      const dev = String(payload.d || 'Telefoon').slice(0, 32);
-      const pts = Math.max(1, Math.min(30, Number(payload.p) || POINTS_PER_SCAN));
-      liveScans += 1;
-      livePoints += pts;
-      deviceCounts[dev] = (deviceCounts[dev] || 0) + 1;
-      updateScanUI();
-    } catch (_) {}
-  }
-
-  function pollNtfy() {
-    fetch(`https://ntfy.sh/${ntfyTopic}/json?poll=1&since=${sinceTs}`)
-      .then(r => r.ok ? r.text() : '')
-      .then(txt => {
-        if (!txt) return;
-        txt.trim().split('\n').forEach(line => {
-          if (!line) return;
-          try { ingestNtfyLine(JSON.parse(line)); } catch (_) {}
-        });
-      })
-      .catch(() => {});
-  }
-
-  function startNtfyStream() {
-    pollNtfy();
-    try {
-      const es = new EventSource(`https://ntfy.sh/${ntfyTopic}/sse?since=${sinceTs}`);
-      es.onmessage = (e) => {
-        try { ingestNtfyLine(JSON.parse(e.data)); } catch (_) {}
-      };
-    } catch (_) {}
-    setInterval(pollNtfy, 4000);
-  }
-
-  document.querySelectorAll('[data-add-scan]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      manualScans += Number(btn.dataset.addScan);
-      updateScanUI();
-    });
-  });
-
-  function resetScans() {
-    manualScans = 0;
-    liveScans = 0;
-    livePoints = 0;
-    seenIds.clear();
-    Object.keys(deviceCounts).forEach(k => delete deviceCounts[k]);
-    sinceTs = Math.floor(Date.now() / 1000);
-    localStorage.setItem(STORAGE_KEY, String(sinceTs));
-    updateScanUI();
-  }
-  document.getElementById('btnScanReset').addEventListener('click', resetScans);
-  document.getElementById('btnScanReset2').addEventListener('click', resetScans);
-
-  startNtfyStream();
-  updateScanUI();
-
-  renderSlides();
+    renderSlides();
   }
 
   document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));

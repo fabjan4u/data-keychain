@@ -467,15 +467,15 @@ def build_deck():
     # Right: Instructions
     add_card(s_qr, Inches(5.45), Inches(1.85), Inches(7.23), Inches(4.15), CARD, BORDER, 1.5)
     add_badge(s_qr, Inches(5.78), Inches(2.15), Inches(2.5), "Opdracht 0: Nu doen", RGBColor(12, 42, 62), CYAN)
-    add_title(s_qr, "1. Open je camera & scan", top=Inches(2.68), size=26, color=TEXT, left=Inches(5.78), width=Inches(6.6))
+    add_title(s_qr, "Open je camera & scan", top=Inches(2.68), size=26, color=TEXT, left=Inches(5.78), width=Inches(6.6))
     add_bullets(s_qr, Inches(5.78), Inches(3.32), Inches(6.6), Inches(2.4), [
         ("Stap 1:", "Richt je telefooncamera op de QR-code links."),
         ("Stap 2:", "Open de link en tik op 'Start de les'."),
         ("Stap 3:", "Kijk weer naar het bord zodra je binnen bent!"),
     ], font_size=18, space_after=14)
 
-    add_callout(s_qr, "Docent-tip:", "Zeg nog NIETS over privacy! Laat iedereen scannen — open https://fabjan4u.github.io/data-keychain/ voor de live teller.", BORDER, CARD_DARK, LIME)
-    set_notes(s_qr, "Laat alle leerlingen scannen zonder iets over privacy te zeggen. De QR linkt naar https://fabjan4u.github.io/data-keychain/scan.html en stuurt een geanonimiseerde telling naar het digibord.")
+    add_callout(s_qr, "Check-in:", "Scan de QR-code en tik op 'Start de les' — zodra iedereen binnen is gaan we van start!", BORDER, CARD_DARK, CYAN)
+    set_notes(s_qr, "DOCENT-TIP (niet zichtbaar voor leerlingen): Zeg nog NIETS over privacy! Laat iedereen scannen — op de volgende slide klapt de val dicht. De QR linkt naar https://fabjan4u.github.io/data-keychain/scan.html (gebruik eventueel https://fabjan4u.github.io/data-keychain/ voor de live teller).")
 
     # ── SLIDE 3 (NIEUW): QR-VALSTRIK & DATA-TELLER ─────────────────────────────
     s_rev = prs.slides.add_slide(blank)
@@ -720,10 +720,10 @@ def build_deck():
     er.font.color.rgb = LIME
     set_notes(s5, "Bruggetje van privacy naar ontwerp: we verpakken persoonlijke info zó dat niemand het herkent behalve jijzelf (encryptie).")
 
-    # ── SLIDE 6: FASE 2 OP PAPIER ───────────────────────────────────────────────
+    # ── SLIDE 8: FASE 2 OP PAPIER ───────────────────────────────────────────────
     s6 = prs.slides.add_slide(blank)
     set_bg(s6)
-    add_header(s6, "Fase 2: Jouw Data-Profiel Coderen", "10:00 - 18:00 (8 min)  |  Op papier (Half A4)", LIME)
+    add_header(s6, "Fase 2: Jouw Data-Profiel Coderen", "10:00 - 18:00 (8 min)  |  Op papier (Werkblad A4)", LIME)
     add_title(s6, "Eerst op papier: 3 vragen -> 3 codes")
 
     cols_s6 = [
@@ -752,8 +752,8 @@ def build_deck():
         er.font.bold = True
         er.font.color.rgb = col
 
-    add_callout(s6, "Werkblad-regel:", "Laptops blijven tijdens deze 8 minuten dicht! Vul eerst je half A4'tje in.", LIME, CARD_DARK, LIME)
-    set_notes(s6, "Deel de half-A4 werkbladen uit. Benadruk dat iedereen eerst op papier zijn 3 datapunten vertaalt naar vormen en hoogtes.")
+    add_callout(s6, "Werkblad-regel:", "Laptops blijven tijdens deze 8 minuten dicht! Vul eerst je A4-werkblad in.", LIME, CARD_DARK, LIME)
+    set_notes(s6, "Deel de A4-werkbladen uit. Benadruk dat iedereen eerst op papier zijn 3 datapunten vertaalt naar vormen en hoogtes.")
 
     # ── SLIDE 7: HET CODEBOEK (SHAPES + RULES) ──────────────────────────────────
     s7 = prs.slides.add_slide(blank)
@@ -778,10 +778,10 @@ def build_deck():
     add_callout(s7, "Check:", "Heb je alle 3 de datapunten op je werkblad geschetst? Dan ben je bijna klaar voor Tinkercad!", BORDER, CARD_DARK, LIME)
     set_notes(s7, "Laat deze overzichtsslide op het bord staan tijdens de 8 minuten invultijd op het werkblad.")
 
-    # ── SLIDE 8: VOORBEELD VAN PAPIER NAAR 3D ───────────────────────────────────
+    # ── SLIDE 10: VOORBEELD VAN PAPIER NAAR 3D ──────────────────────────────────
     s8 = prs.slides.add_slide(blank)
     set_bg(s8)
-    add_header(s8, "Fase 2: Voorbeeld", "Van half A4'tje naar Data-Avatar", LIME)
+    add_header(s8, "Fase 2: Voorbeeld", "Van werkblad naar Data-Avatar", LIME)
     add_title(s8, "Zo ziet een ingevuld voorbeeld eruit")
 
     add_card(s8, Inches(0.65), Inches(1.85), Inches(4.5), Inches(4.15), CARD, LIME, 1.5)
@@ -837,10 +837,10 @@ def build_deck():
     add_badge(s10, Inches(7.35), Inches(2.12), Inches(2.1), "Export -> .STL", RGBColor(10, 56, 82), CYAN)
     add_title(s10, "Opslaan voor het ONC", top=Inches(2.62), size=22, color=TEXT, left=Inches(7.35), width=Inches(5.05))
     add_bullets(s10, Inches(7.35), Inches(3.22), Inches(5.05), Inches(2.5), [
-        ("Stap 1:", "Geef als naam: Voornaam_Klas_Keychain.stl"),
+        ("Stap 1:", "Bestandsnaam: Voornaam_Klas_Keychain.stl (niet op je hanger!)."),
         ("Stap 2:", "Klik rechtsboven op Export -> kies .STL"),
         ("Stap 3:", "Lever in om op het ONC te 3D-printen!"),
-    ], font_size=17, space_after=12)
+    ], font_size=16.5, space_after=12)
 
     add_callout(s10, "Laatste Privacy-Check:", "Staat er echt geen volledige naam, adres of wachtwoord op je 3D-hanger?", RED, RGBColor(40, 16, 26), RED_LIGHT)
     set_notes(s10, "Laat leerlingen deze 4 punten checken voordat ze exporteren naar .stl voor de 3D-printer op het ONC.")
@@ -892,6 +892,20 @@ def build_deck():
 
     add_callout(s12, "Goed gewerkt!", "Jouw persoonlijke Data-Keychain is veilig, gecodeerd en klaar voor de 3D-printer op het ONC.", VIOLET, RGBColor(26, 20, 48), VIOLET)
     set_notes(s12, "Sluit klassikaal af met de buurman-ontsleuteltest en de vraag wat ze vanaf morgen anders doen bij cookies.")
+
+    # Voeg subtiele slidenummers (01 / 14) rechtsonder toe op elke slide
+    total_slides = len(prs.slides)
+    for idx, sl in enumerate(prs.slides, start=1):
+        num_tb = sl.shapes.add_textbox(Inches(11.65), Inches(7.10), Inches(1.03), Inches(0.32))
+        ntf = num_tb.text_frame
+        ntf.margin_left = ntf.margin_right = ntf.margin_top = ntf.margin_bottom = 0
+        np = ntf.paragraphs[0]
+        np.alignment = PP_ALIGN.RIGHT
+        nr = np.add_run()
+        nr.text = f"{idx:02d} / {total_slides:02d}"
+        nr.font.name = FONT_MONO
+        nr.font.size = Pt(10)
+        nr.font.color.rgb = MUTED
 
     pptx_path = OUT_DIR / "Gecodeerde_Data_Keychain_Workshop.pptx"
     prs.save(pptx_path)
