@@ -729,7 +729,7 @@
               Richt je camera op de QR-code en tik op <strong>“Start de les”</strong> zodat we weten wie er binnen is.
             </p>
             <div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px; padding:12px 16px; border-radius:12px; background:#070b16; border:1px solid rgba(163,255,18,0.35);">
-              <span style="font-size:15px; color:#cbd5e1;">Live binnen in de les:</span>
+              <span style="font-size:15px; color:#cbd5e1;">Live binnen in de les: <span id="liveConnDot" style="font-size:12px; color:var(--amber); margin-left:6px;">● Verbinden...</span></span>
               <span id="qrScanBadge" style="font-family:var(--font-mono); font-size:24px; font-weight:900; color:var(--lime);">0 leerlingen</span>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
@@ -1856,19 +1856,20 @@
     if (e.key === 'Enter') { const v = qrInput.value.trim(); if (v) renderQR(v); }
   });
 
-  // ── Live Scan & Data Counter (ntfy.sh PubSub + Classroom Manual Buttons) ──
+  // ── Live Scan & Data Counter (Pure-JS MQTT over WSS + Manual Buttons) ────
   const POINTS_PER_SCAN = 14;
   let manualScans = 0;
   const seenIds = new Set();
   const deviceCounts = {};
   let liveScans = 0;
   let livePoints = 0;
+  const mqttTopic = `fabjan4u/datakeychain/${rawRoom}`;
+  const liveDotEl = document.getElementById('liveConnDot');
 
-  const STORAGE_KEY = `dk_since_${rawRoom}`;
-  let sinceTs = Number(localStorage.getItem(STORAGE_KEY) || 0);
-  if (!sinceTs) {
-    sinceTs = Math.floor(Date.now() / 1000) - 60;
-    localStorage.setItem(STORAGE_KEY, String(sinceTs));
+  function setConnStatus(ok, label) {
+    if (!liveDotEl) return;
+    liveDotEl.textContent = label;
+    liveDotEl.style.color = ok ? 'var(--lime)' : 'var(--amber)';
   }
 
   function updateScanUI() {
@@ -1894,12 +1895,12 @@
     }
   }
 
-  function ingestNtfyLine(obj) {
-    if (!obj || obj.event !== 'message' || !obj.id || seenIds.has(obj.id)) return;
-    if (obj.time && obj.time < sinceTs) return;
-    seenIds.add(obj.id);
+  function handleIncomingScan(msgStr) {
     try {
-      const payload = JSON.parse(obj.message || '{}');
+      const payload = JSON.parse(msgStr);
+      const sid = String(payload.id || Math.random());
+      if (seenIds.has(sid)) return;
+      seenIds.add(sid);
       const dev = String(payload.d || 'Telefoon').slice(0, 32);
       const pts = Math.max(1, Math.min(30, Number(payload.p) || POINTS_PER_SCAN));
       liveScans += 1;
@@ -1909,28 +1910,99 @@
     } catch (_) {}
   }
 
-  function pollNtfy() {
-    fetch(`https://ntfy.sh/${ntfyTopic}/json?poll=1&since=${sinceTs}`)
-      .then(r => r.ok ? r.text() : '')
-      .then(txt => {
-        if (!txt) return;
-        txt.trim().split('\n').forEach(line => {
-          if (!line) return;
-          try { ingestNtfyLine(JSON.parse(line)); } catch (_) {}
-        });
-      })
-      .catch(() => {});
+  // Minimal pure-JS MQTT 3.1.1 client over WebSocket
+  function mqttStr(s) {
+    const b = new TextEncoder().encode(s);
+    const out = new Uint8Array(2 + b.length);
+    out[0] = (b.length >> 8) & 0xff;
+    out[1] = b.length & 0xff;
+    out.set(b, 2);
+    return out;
+  }
+  function mqttLen(n) {
+    const out = [];
+    do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 0x80; out.push(d); } while (n > 0);
+    return new Uint8Array(out);
+  }
+  function mqttConcat(...arrs) {
+    const total = arrs.reduce((a, b) => a + b.length, 0);
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const a of arrs) { out.set(a, off); off += a.length; }
+    return out;
+  }
+  function mqttConnectPkt(cid) {
+    const vh = mqttConcat(mqttStr('MQTT'), new Uint8Array([4, 2, 0, 45]));
+    const pl = mqttStr(cid);
+    return mqttConcat(new Uint8Array([0x10]), mqttLen(vh.length + pl.length), vh, pl);
+  }
+  function mqttSubPkt(topic, mid = 1) {
+    const vh = new Uint8Array([(mid >> 8) & 0xff, mid & 0xff]);
+    const pl = mqttConcat(mqttStr(topic), new Uint8Array([0]));
+    return mqttConcat(new Uint8Array([0x82]), mqttLen(vh.length + pl.length), vh, pl);
   }
 
-  function startNtfyStream() {
-    pollNtfy();
+  const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  let brokerIdx = 0;
+  let activeWs = null;
+  let pingTimer = null;
+
+  function connectMqtt() {
+    clearInterval(pingTimer);
+    if (activeWs) { try { activeWs.close(); } catch (_) {} }
+    const url = BROKERS[brokerIdx % BROKERS.length];
+    setConnStatus(false, '● Verbinden...');
     try {
-      const es = new EventSource(`https://ntfy.sh/${ntfyTopic}/sse?since=${sinceTs}`);
-      es.onmessage = (e) => {
-        try { ingestNtfyLine(JSON.parse(e.data)); } catch (_) {}
+      const ws = new WebSocket(url, 'mqtt');
+      activeWs = ws;
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => {
+        ws.send(mqttConnectPkt('dk_board_' + Math.random().toString(36).slice(2, 9)));
       };
-    } catch (_) {}
-    setInterval(pollNtfy, 4000);
+      ws.onmessage = (ev) => {
+        const buf = new Uint8Array(ev.data);
+        let pos = 0;
+        while (pos < buf.length) {
+          const hdr = buf[pos++];
+          let remLen = 0, mult = 1, digit = 0;
+          do {
+            digit = buf[pos++];
+            remLen += (digit & 0x7f) * mult;
+            mult *= 128;
+          } while ((digit & 0x80) !== 0 && pos < buf.length);
+          const bodyEnd = pos + remLen;
+          const pktType = hdr >> 4;
+          if (pktType === 2) {
+            ws.send(mqttSubPkt(mqttTopic, 1));
+          } else if (pktType === 9) {
+            setConnStatus(true, '● Live verbonden');
+            clearInterval(pingTimer);
+            pingTimer = setInterval(() => {
+              if (ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0x00]));
+            }, 25000);
+          } else if (pktType === 3) {
+            const tLen = (buf[pos] << 8) | buf[pos + 1];
+            let pStart = pos + 2 + tLen;
+            if ((hdr & 0x06) !== 0) pStart += 2; // QoS > 0 packet id
+            const msg = new TextDecoder().decode(buf.slice(pStart, bodyEnd));
+            handleIncomingScan(msg);
+          }
+          pos = bodyEnd;
+        }
+      };
+      ws.onclose = () => {
+        clearInterval(pingTimer);
+        setConnStatus(false, '● Herverbinden...');
+        brokerIdx++;
+        setTimeout(connectMqtt, 2500);
+      };
+      ws.onerror = () => {
+        try { ws.close(); } catch (_) {}
+      };
+    } catch (_) {
+      brokerIdx++;
+      setTimeout(connectMqtt, 3000);
+    }
   }
 
   document.querySelectorAll('[data-add-scan]').forEach(btn => {
@@ -1946,14 +2018,12 @@
     livePoints = 0;
     seenIds.clear();
     Object.keys(deviceCounts).forEach(k => delete deviceCounts[k]);
-    sinceTs = Math.floor(Date.now() / 1000);
-    localStorage.setItem(STORAGE_KEY, String(sinceTs));
     updateScanUI();
   }
   document.getElementById('btnScanReset').addEventListener('click', resetScans);
   document.getElementById('btnScanReset2').addEventListener('click', resetScans);
 
-  startNtfyStream();
+  connectMqtt();
   updateScanUI();
 
   renderSlides();

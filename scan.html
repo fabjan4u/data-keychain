@@ -198,19 +198,69 @@
 
   const params = new URLSearchParams(window.location.search);
   const rawRoom = (params.get('room') || 'live').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'live';
-  const ntfyTopic = `fabjan4u_datakeychain_${rawRoom}`;
+  const mqttTopic = `fabjan4u/datakeychain/${rawRoom}`;
+  const scanId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+
+  function mqttStr(s) {
+    const b = new TextEncoder().encode(s);
+    const out = new Uint8Array(2 + b.length);
+    out[0] = (b.length >> 8) & 0xff;
+    out[1] = b.length & 0xff;
+    out.set(b, 2);
+    return out;
+  }
+  function mqttLen(n) {
+    const out = [];
+    do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 0x80; out.push(d); } while (n > 0);
+    return new Uint8Array(out);
+  }
+  function mqttConcat(...arrs) {
+    const total = arrs.reduce((a, b) => a + b.length, 0);
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const a of arrs) { out.set(a, off); off += a.length; }
+    return out;
+  }
+  function mqttConnectPkt(cid) {
+    const vh = mqttConcat(mqttStr('MQTT'), new Uint8Array([4, 2, 0, 30]));
+    const pl = mqttStr(cid);
+    return mqttConcat(new Uint8Array([0x10]), mqttLen(vh.length + pl.length), vh, pl);
+  }
+  function mqttPubPkt(topic, payloadStr) {
+    const vh = mqttStr(topic);
+    const pl = new TextEncoder().encode(payloadStr);
+    return mqttConcat(new Uint8Array([0x30]), mqttLen(vh.length + pl.length), vh, pl);
+  }
 
   let reported = false;
+  function publishToBroker(brokerUrl, onFail) {
+    let done = false;
+    try {
+      const ws = new WebSocket(brokerUrl, 'mqtt');
+      ws.binaryType = 'arraybuffer';
+      const timer = setTimeout(() => { if (!done) { try { ws.close(); } catch (_) {} onFail?.(); } }, 5000);
+      ws.onopen = () => ws.send(mqttConnectPkt('dkp_' + scanId));
+      ws.onmessage = (ev) => {
+        const b = new Uint8Array(ev.data);
+        if ((b[0] >> 4) === 2) {
+          done = true;
+          clearTimeout(timer);
+          ws.send(mqttPubPkt(mqttTopic, JSON.stringify({ id: scanId, d: deviceType, p: points.length })));
+          setTimeout(() => { try { ws.close(); } catch (_) {} }, 500);
+        }
+      };
+      ws.onerror = () => { if (!done) { clearTimeout(timer); onFail?.(); } };
+    } catch (_) {
+      onFail?.();
+    }
+  }
+
   function reportScan() {
     if (reported) return;
     reported = true;
-    // Alleen geanonimiseerde teller + toestelcategorie voor het digibord
-    try {
-      fetch(`https://ntfy.sh/${ntfyTopic}`, {
-        method: 'POST',
-        body: JSON.stringify({ d: deviceType, p: points.length })
-      }).catch(() => {});
-    } catch (_) {}
+    publishToBroker('wss://broker.emqx.io:8084/mqtt', () => {
+      publishToBroker('wss://broker.hivemq.com:8884/mqtt');
+    });
   }
 
   // Tel direct zodra de QR-pagina wordt geopend
